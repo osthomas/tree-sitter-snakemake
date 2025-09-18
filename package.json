@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-snakemake",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "snakemake grammar for tree-sitter, based on tree-sitter-python",
   "repository": "https://github.com/osthomas/tree-sitter-python",
   "license": "MIT",
@@ -18,7 +18,7 @@
     "src/**"
   ],
   "dependencies": {
-    "tree-sitter-python": "^0.25.0"
+    "tree-sitter-python": "tree-sitter/tree-sitter-python#26855eabccb19c6abf499fbc5b8dc7cc9ab8bc64"
   },
   "devDependencies": {
     "tree-sitter-cli": "^0.25.9"
