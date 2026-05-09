@@ -6893,22 +6893,19 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "_docstring"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
-        },
-        {
           "type": "REPEAT",
           "content": {
-            "type": "SYMBOL",
-            "name": "_use_rule_directive"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_docstring"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_use_rule_directive"
+              }
+            ]
           }
         },
         {
@@ -7211,22 +7208,19 @@
               "name": "_indent"
             },
             {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "_docstring"
-                },
-                {
-                  "type": "BLANK"
-                }
-              ]
-            },
-            {
               "type": "REPEAT",
               "content": {
-                "type": "SYMBOL",
-                "name": "_module_directive"
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_docstring"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "_module_directive"
+                  }
+                ]
               }
             },
             {
