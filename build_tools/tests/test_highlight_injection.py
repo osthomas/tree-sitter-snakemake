@@ -122,7 +122,7 @@ def get_highlights(snakecode: str):
     return [(s, COLOR_TO_CAPTURE.get(l, "")) for s, l in html_parser.parts]
 
 
-def test_rule_and_direvtives():
+def test_rule_and_directives():
     example = (
         "rule ruleA:\n"
         "    # comment\n"
@@ -143,7 +143,7 @@ def test_rule_and_direvtives():
         "#       ^^^^^^^ label\n"
     )
     highlights = get_highlights(example)
-    assert highlights == [
+    starts = [
         *(("rule", "keyword"), (" ", ""), ("ruleA", "type"), (":\n", "")),
         ("    # comment\n", ""),
         *(("    ", ""), ("input", "label"), (': a = "', "")),
@@ -156,7 +156,8 @@ def test_rule_and_direvtives():
         *(('",\n', ""), ("# comment\n", "")),
         *(("        # comment\n", ""), ('        d = "', "")),
         *(("d", "string"), ('"\n', "")),
-        ("    shell:\n", ""),
+    ]
+    middle = [
         ("#   ^^^^^ label\n", ""),
         *(('        "', ""), ("cat ", "string"), ("{", "")),
         *(("input", "label"), (":", "")),
@@ -166,10 +167,32 @@ def test_rule_and_direvtives():
         ("q", "variable.parameter.builtin"),
         *(('}"\n', ""), ('        f"{', ""), ("input", "label"), (':d}"\n', "")),
         *(('        "{', ""), ("input", "label"), ('}"\n', "")),
-        *(("    ", ""), ("run", "label"), (":\n", "")),
+    ]
+    ends = [
         *(("        ", ""), ("threads", "label"), (" + 5\n", "")),
         ("#       ^^^^^^^ label\n", ""),
     ]
+    shell_idx = len(starts)
+    # Grammar allows only one terminal directive per rule body
+    assert (highlights[shell_idx] == ("    shell:\n", "")) ^ (
+        highlights[-len(ends) - 1] == ("    run:\n", "")
+    )
+    if highlights[shell_idx] == ("    shell:\n", ""):  # noqa
+        assert highlights == (
+            starts
+            + [("    shell:\n", "")]
+            + middle
+            + [("    ", ""), ("run", "label"), (":\n", "")]
+            + ends
+        )
+    else:  # noqa
+        assert highlights == (
+            starts
+            + [("    ", ""), ("shell", "label"), (":\n", "")]
+            + middle
+            + [("    run:\n", "")]
+            + ends
+        )
 
 
 def test_wildcards():
