@@ -159,8 +159,7 @@ module.exports = grammar(PYTHON, {
         ),
         // analogous to tree-sitter-python: block
         rule_body: $ => seq(
-            optional($._docstring),
-            repeat($._use_rule_directive),
+            repeat(choice($._docstring, $._use_rule_directive)),
             $._dedent
         ),
 
@@ -170,8 +169,7 @@ module.exports = grammar(PYTHON, {
         ),
         // can accept runable directives
         rule_body: $ => seq(
-            optional($._docstring),
-            repeat($._use_rule_directive),
+            repeat(choice($._docstring, $._use_rule_directive)),
             optional($._rule_directive_run),
             $._dedent
         ),
@@ -215,8 +213,7 @@ module.exports = grammar(PYTHON, {
         module_body: $ => choice(
             seq(
                 $._indent,
-                optional($._docstring),
-                repeat($._module_directive),
+                repeat(choice($._docstring, $._module_directive)),
                 $._dedent
             ),
             $._newline

@@ -29,15 +29,10 @@ jobs:
         run: |
           sed -i '/^# build-branch-only$/,$d' .gitignore
           sed -i '/^<!-- build-branch-only -->$/,$d' README.md
-          rm -rf \
-            build_tools \
-            .nvim-local \
-            pixi.lock \
-            release-please-config.json \
-            .release-please-manifest.json
-          rm -f .github/workflows/ci.yml
-          rm -f .github/workflows/release-please-build.yml
-          rm -f .github/workflows/sync-main.yml
+          rm -rf .nvim-local
+          rm -f \
+            .github/workflows/release-please-build.yml \
+            .github/workflows/sync-main.yml
 
       - name: Push to PR branch and open or update PR
         env:
