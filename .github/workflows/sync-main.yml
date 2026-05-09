@@ -32,7 +32,10 @@ jobs:
           rm -rf .nvim-local
           rm -f \
             .github/workflows/release-please-build.yml \
-            .github/workflows/sync-main.yml
+            .github/workflows/sync-main.yml \
+            release-please-config.json \
+            .release-please-manifest.json \
+            pixi.lock
 
       - name: Push to PR branch and open or update PR
         env:
