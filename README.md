@@ -9,41 +9,47 @@ a workflow management system.
 Snakemake is an extension of Python, and tree-sitter-snakemake is an extension
 of [tree-sitter-python](https://github.com/tree-sitter/tree-sitter-python).
 
+## Branch Structure
+
+In this repository, the `main` branch is the editor-ready branch, kept up-to-date automatically from `build`.
+
+- **`main`**: contains the generated parser (`src/parser.c`), language bindings (`bindings/`), and final query files (`queries/`), ready for editor plugins and package managers to consume.
+  Build tooling is available under `build_tools/` for reference, but **`pixi run build` should not be run on `main`**, since the structural files are already present.
+
+- **`build`**: the development branch.
+  Grammar sources, build tooling, and CI workflows live here.
+  On every push to `build`, GitHub Actions regenerates the tree-sitter outputs and opens or updates a PR against `main`.
+
+To contribute to the grammar, work on the `build` branch.
+
 <!-- build-branch-only -->
 
-## Build Branch Development
+## Development
 
-[pixi](https://pixi.sh) is used to manage the development environment.
+[pixi](https://pixi.sh) is used to manage the development environment (Node.js, tree-sitter-cli, Python).
 
-This `build` branch is the maintenance branch used to generate the compact `main` branch.
-It keeps build-only inputs and tools under `build_tools/`, plus the local Neovim example, test helpers, pixi lockfile, release automation, and CI workflows.
-On every push to `build`, GitHub Actions regenerates the tree-sitter outputs, removes the `# build-branch-only` section and build-only files, and opens or updates a PR against `main`.
-Version bumps are decided on `build` from its conventional commits.
-After the generated PR is merged, `main` creates the release tag from the synced version, so tags point at the editor-ready generated tree.
+```bash
+pixi run clean          # remove generated files
+pixi run build          # generate src/parser.c, bindings/, queries/, etc.
+pixi run tests          # run all tests (tree-sitter + pytest)
+pixi run clean-tests    # clean, regenerate, and test from scratch
+```
 
-Run `pixi run build` to generate files (`src/parser.c`, `bindings/{python,rust,go}/*`, `Cargo.toml`, etc.) for binding to other languages.
-Files under version control (e.g., `src/scanner.c`, `pyproject.toml`) will not be overwritten.
-Run `pixi run clean` to remove these automatically generated files.
-
-Run `pixi run tests` to quickly test if changes work, and `pixi run clean-tests` to regenerate from scratch and test.
+Files under version control (e.g. `src/scanner.c`, `pyproject.toml`) will not be overwritten by `pixi run build`.
 
 To update the `tree-sitter-python` dependency:
 ```bash
 pixi run --environment build npm install tree-sitter-python@latest
-# or update al dependencies
+# or update all dependencies
 pixi run --environment build npm install
 ```
 
 ## Syncing with Snakemake
 
-Directive keywords and highlight keyword lists for [Snakemake](https://snakemake.readthedocs.io/en/stable/) are kept in separate JSON files, so most synchronization work can be done by editing them only, without touching the grammar or query source files.
+Directive keywords and highlight keyword lists are kept in separate JSON files, so most synchronization work can be done by editing them only, without touching the grammar or query source files.
 
-- `directives.json`: source of truth for grammar-level directive names and statement groupings.
-  Read directly by `grammar.js`.
-- `highlights.json`: source of truth for highlight keyword lists (builtin objects, job parameter objects, helper functions, classes).
-  Used to generate `queries/snakemake/highlights.scm` from `build_tools/queries/highlights.template.scm`.
-- `build_tools/queries/update_highlights.cjs`: combines the hand-written query template with the directive and highlight JSON data.
-  It writes and checks the editor-ready `queries/snakemake/highlights.scm`.
+- `directives.json`: source of truth for grammar-level directive names and statement groupings. Read directly by `grammar.js`.
+- `highlights.json`: source of truth for highlight keyword lists (builtin objects, job parameter objects, helper functions, classes). Used to generate `queries/snakemake/highlights.scm` from `build_tools/queries/highlights.template.scm`.
+- `build_tools/queries/update_highlights.cjs`: combines the hand-written query template with the directive and highlight JSON data, and writes the editor-ready `queries/snakemake/highlights.scm`.
 
-When Snakemake adds, removes, or renames directives, update these JSON data files to reflect the changes.
-Run `pixi run build` or `pixi run clean-tests` to apply changes.
+When Snakemake adds, removes, or renames directives, update these JSON data files to reflect the changes, then run `pixi run build` or `pixi run clean-tests` to apply them.

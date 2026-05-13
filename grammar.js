@@ -1,4 +1,5 @@
 const PYTHON = require("tree-sitter-python/grammar")
+// TODO: generate grammar.js rules directly from an EBNF definition (e.g. snakemake.lark)
 const DIRECTIVES = require("./directives.json")
 
 global_directives_special = {
