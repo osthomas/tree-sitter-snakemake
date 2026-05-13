@@ -6,15 +6,21 @@ rule ruleA:
     input: a = "b",
         b = "c",
         c = "{sample}.txt",
+        #     ^^^^^^ variable
     output: "{sample}.tsv",
+#             ^^^^^^ variable
 # comment
         # comment
         d = "d"
     shell:
 #   ^^^^^ label
         "cat {input:q} > {output.d:q}"
+#             ^^^^^ label
+#                         ^^^^^^^^ label
         f"{input:d}"
+#          ^^^^^ !label
         "{input}"
+#         ^^^^^ label
 
 threads = 3
 #^^^^^^ !label
