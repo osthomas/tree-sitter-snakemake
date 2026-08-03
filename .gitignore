@@ -84,6 +84,16 @@ snakemake_iostr/src/*
 !snakemake_iostr/test/corpus/
 !snakemake_iostr/test/corpus/wildcards.txt
 
+# sub-grammar source files for snakemake shell commands
+# (phase 1: wildcard interpolation; phase 2: bash)
+snakemake_shell/src/*
+!snakemake_shell/grammar.js
+!snakemake_shell/queries/
+!snakemake_shell/queries/highlights.scm
+!snakemake_shell/test/
+!snakemake_shell/test/corpus/
+!snakemake_shell/test/corpus/shell.txt
+
 # example nvim settings
 !.nvim-local/
 
