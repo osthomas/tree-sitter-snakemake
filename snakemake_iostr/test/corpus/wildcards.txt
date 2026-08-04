@@ -20,7 +20,7 @@ Simple wildcard
 (source
   (text)
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (text))
 
 ===============================================================================
@@ -34,7 +34,7 @@ Wildcard with constraint
 (source
   (text)
   (wildcard
-    name: (name)
+    name: (name (identifier))
     constraint: (constraint))
   (text))
 
@@ -49,10 +49,10 @@ Wildcard: constraint containing {N} quantifier
 (source
   (text)
   (wildcard
-    name: (name)
+    name: (name (identifier))
     constraint: (constraint))
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (text))
 
 ===============================================================================
@@ -66,7 +66,7 @@ Wildcard with format flag
 (source
   (text)
   (wildcard
-    name: (name)
+    name: (name (identifier))
     flag: (flag))
   (text))
 
@@ -81,7 +81,10 @@ Name with attribute access
 (source
   (text)
   (wildcard
-    name: (name))
+    name: (name
+      (attribute
+        object: (identifier)
+        attribute: (identifier))))
   (text))
 
 ===============================================================================
@@ -95,7 +98,10 @@ Name with subscript
 (source
   (text)
   (wildcard
-    name: (name))
+    name: (name
+      (subscript
+        value: (identifier)
+        index: (index))))
   (text))
 
 ===============================================================================
@@ -109,7 +115,16 @@ Name with attribute and subscript chain
 (source
   (text)
   (wildcard
-    name: (name))
+    name: (name
+      (attribute
+        object: (subscript
+          value: (attribute
+            object: (attribute
+              object: (identifier)
+              attribute: (identifier))
+            attribute: (identifier))
+          index: (index))
+        attribute: (identifier))))
   (text))
 
 ===============================================================================
@@ -123,9 +138,9 @@ Multiple wildcards
 (source
   (text)
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (text))
 
 ===============================================================================
@@ -170,7 +185,7 @@ Mixed: escaped braces and wildcard
   (text)
   (escaped_brace)
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (text))
 
 ===============================================================================
@@ -184,7 +199,7 @@ prefix/{sample}/suffix
 (source
   (text)
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (text))
 
 ===============================================================================
@@ -201,7 +216,7 @@ Multiple wildcards and escaped brace
   (text)
   (escaped_brace)
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (escaped_brace)
   (escaped_brace)
   (text))
@@ -220,5 +235,5 @@ Unbalanced brace (invalid Snakemake, produces error)
   (text)
   (ERROR)
   (wildcard
-    name: (name))
+    name: (name (identifier)))
   (text))

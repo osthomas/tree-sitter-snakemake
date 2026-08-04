@@ -89,6 +89,11 @@ hi(0, "@punctuation.delimiter",      { fg = c.fg_dim })
 -- @label: Snakemake subordinate directives (input:, output:, params:, etc.)
 hi(0, "@label", { fg = c.green, bold = true })
 
+-- @variable.member: member of a job-parameter reference, e.g. `.d` in
+-- `{output.d}` or `sample` in `{wildcards.sample}`.  Rendered in cyan so it
+-- reads as a field access on the green @label anchor.
+hi(0, "@variable.member", { fg = c.cyan })
+
 -- Diagnostics
 hi(0, "DiagnosticError", { fg = c.red })
 hi(0, "DiagnosticWarn",  { fg = c.yellow })

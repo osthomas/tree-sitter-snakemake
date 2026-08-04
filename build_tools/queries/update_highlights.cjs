@@ -35,9 +35,13 @@ function escapeRegex(text) {
 // Render the `#match?` predicate used to label job-parameter references in
 // format fields of the shell sub-grammar.  Names are prefix-matched so that
 // attribute/index access (input.a, wildcards.sample, config['key']) labels too.
+//
+// NOTE: nvim's `#match?` compiles the pattern in Vim's very-magic mode (`\v`),
+// where `(?:...)` is rejected ("Misplaced ?").  Use a plain capturing group
+// `(...)`, which both the tree-sitter CLI (Rust regex) and nvim accept.
 function renderJobParamsMatch(capture) {
     const names = [...new Set(data.job_params)].sort()
-    return `(#match? ${capture} "^(?:${names.map(escapeRegex).join("|")})")`
+    return `(#match? ${capture} "^(${names.map(escapeRegex).join("|")})")`
 }
 
 // Render bracketed string alternatives for directive names in the generated

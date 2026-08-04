@@ -53,10 +53,34 @@ module.exports = grammar({
 
         // name: the variable being formatted, e.g. "input", "input[0]",
         // "wildcards.sample", "config['key']", "input[-1].name".
-        // The bracketed part is always an index marker but its content is not
-        // necessarily numeric (string keys, negative indices, slices); kept
-        // permissive so that no valid format field produces a false error.
-        name: $ => /[_\p{XID_Start}][_\p{XID_Continue}]*(?:\.[_\p{XID_Start}][_\p{XID_Continue}]*|\[[^\]]*\])*/,
+        // Structured into identifier / attribute / subscript nodes so editors
+        // can highlight the parts (dot, brackets) like the Python grammar.
+        // Kept permissive so that no valid format field produces a false error.
+        name: $ => choice(
+            $.identifier,
+            $.attribute,
+            $.subscript
+        ),
+
+        identifier: _ => /[_\p{XID_Start}][_\p{XID_Continue}]*/,
+
+        // object.attribute  (dotted access; left-associative chaining)
+        attribute: $ => prec.left(seq(
+            field('object', choice($.identifier, $.attribute, $.subscript)),
+            '.',
+            field('attribute', $.identifier)
+        )),
+
+        // value[index]  (subscript access; index is kept permissive)
+        subscript: $ => prec.left(seq(
+            field('value', choice($.identifier, $.attribute, $.subscript)),
+            '[',
+            field('index', $.index),
+            ']'
+        )),
+
+        // index: any run without ']' or '}', e.g. "0", "-1", "'key'", "0:2"
+        index: _ => /[^\]}]+/,
 
         // Python conversion flag (!r !s !a); kept permissive (any single
         // non-brace char) so an unusual conversion never produces a false error.

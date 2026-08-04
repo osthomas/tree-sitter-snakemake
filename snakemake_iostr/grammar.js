@@ -42,8 +42,34 @@ module.exports = grammar({
         escaped_brace: $ => choice('{{', '}}'),
 
         // name: an identifier optionally followed by .attr and/or [index] chains,
-        // e.g. "input", "input.a", "wildcards.sample", "input.a[0].b"
-        name: $ => /[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*|\[\d+\])*/,
+        // e.g. "input", "input.a", "wildcards.sample", "input.a[0].b".
+        // Structured into identifier / attribute / subscript nodes so editors
+        // can highlight the parts (dot, brackets) like the Python grammar.
+        name: $ => choice(
+            $.identifier,
+            $.attribute,
+            $.subscript
+        ),
+
+        identifier: _ => /[a-zA-Z_]\w*/,
+
+        // object.attribute  (dotted access; left-associative chaining)
+        attribute: $ => prec.left(seq(
+            field('object', choice($.identifier, $.attribute, $.subscript)),
+            '.',
+            field('attribute', $.identifier)
+        )),
+
+        // value[index]  (subscript access; index is kept permissive)
+        subscript: $ => prec.left(seq(
+            field('value', choice($.identifier, $.attribute, $.subscript)),
+            '[',
+            field('index', $.index),
+            ']'
+        )),
+
+        // index: any run without ']' or '}', e.g. "0", "-1", "'key'", "0:2"
+        index: _ => /[^\]}]+/,
 
         // constraint: everything that is not a brace, allowing {N} quantifiers
         // e.g. "\w+", "[A-Z]+", "(?:\d{2})"

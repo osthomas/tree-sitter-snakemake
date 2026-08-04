@@ -20,7 +20,7 @@ Simple format field
 (source
   (text)
   (format_field
-    name: (name))
+    name: (name (identifier)))
   (text))
 
 ===============================================================================
@@ -34,7 +34,10 @@ Format field with attribute
 (source
   (text)
   (format_field
-    name: (name))
+    name: (name
+      (attribute
+        object: (identifier)
+        attribute: (identifier))))
   (text))
 
 ===============================================================================
@@ -48,7 +51,10 @@ Format field with subscript
 (source
   (text)
   (format_field
-    name: (name))
+    name: (name
+      (subscript
+        value: (identifier)
+        index: (index))))
   (text))
 
 ===============================================================================
@@ -62,7 +68,7 @@ Format field with conversion
 (source
   (text)
   (format_field
-    name: (name)
+    name: (name (identifier))
     conversion: (conversion))
   (text))
 
@@ -77,7 +83,7 @@ Format field with format spec (quote flag)
 (source
   (text)
   (format_field
-    name: (name)
+    name: (name (identifier))
     format_spec: (format_spec))
   (text))
 
@@ -92,7 +98,7 @@ Format field with conversion and format spec
 (source
   (text)
   (format_field
-    name: (name)
+    name: (name (identifier))
     conversion: (conversion)
     format_spec: (format_spec))
   (text))
@@ -123,10 +129,10 @@ cat {input} > {output}
 (source
   (text)
   (format_field
-    name: (name))
+    name: (name (identifier)))
   (text)
   (format_field
-    name: (name))
+    name: (name (identifier)))
   (text))
 
 ===============================================================================
@@ -143,7 +149,7 @@ Mixed escaped braces and format field
   (text)
   (escaped_brace)
   (format_field
-    name: (name))
+    name: (name (identifier)))
   (escaped_brace)
   (escaped_brace)
   (text))
@@ -159,5 +165,14 @@ Deep attribute / subscript chain
 (source
   (text)
   (format_field
-    name: (name))
+    name: (name
+      (attribute
+        object: (subscript
+          value: (attribute
+            object: (attribute
+              object: (identifier)
+              attribute: (identifier))
+            attribute: (identifier))
+          index: (index))
+        attribute: (identifier))))
   (text))
