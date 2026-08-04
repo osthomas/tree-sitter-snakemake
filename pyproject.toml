@@ -57,7 +57,13 @@ cmd = "git clean -fdx --exclude=node_modules --exclude='.*' --exclude='*.md' --e
 default-environment = "build"
 
 [tool.pixi.feature.build.tasks.build]
-cmd = "tree-sitter generate && tree-sitter init && node build_tools/queries/update_highlights.cjs && (cd snakemake_iostr && tree-sitter generate)"
+cmd = """\
+tree-sitter generate\
+ && tree-sitter init\
+ && node build_tools/queries/update_highlights.cjs\
+ && (cd snakemake_iostr && tree-sitter generate)\
+ && (cd snakemake_shell && tree-sitter generate)\
+"""
 depends-on = ["sync-scanner"]
 default-environment = "build"
 
@@ -86,12 +92,21 @@ depends-on = ["sync-scanner"]
 cmd = "(cd snakemake_iostr && tree-sitter test)"
 default-environment = "dev"
 
+[tool.pixi.feature.dev.tasks.test-snakemake_shell]
+cmd = "(cd snakemake_shell && tree-sitter test)"
+default-environment = "dev"
+
 [tool.pixi.feature.dev.tasks.test-html]
 cmd = "pytest build_tools/tests/test_highlight_injection.py"
 default-environment = "dev"
 
 [tool.pixi.feature.dev.tasks.tests]
-depends-on = ["test-snakemake", "test-snakemake_iostr", "test-html"]
+depends-on = [
+  "test-snakemake",
+  "test-snakemake_iostr",
+  "test-snakemake_shell",
+  "test-html",
+]
 
 [tool.pixi.tasks.clean-tests]
 depends-on = ["clean", "npm-install", "build", "tests"]

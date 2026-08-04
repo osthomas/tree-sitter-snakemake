@@ -1,23 +1,22 @@
-// Simple Snakemake shell sub-grammar (phase 1).
+// Snakemake shell command sub-grammar (phase 1).
 //
-// Injected by the main snakemake grammar into the string_content of *pure
-// string* shell directives (e.g. `shell: "cat {input} > {output}"`), i.e.
-// shell blocks whose argument is a single string literal rather than a dynamic
-// Python expression.  See queries/snakemake/injections.scm for the routing.
+// Injected by the main snakemake grammar into the string_content of shell
+// directive strings (see queries/snakemake/injections.scm).
 //
-// Reference: upstream/main parses wildcard interpolation inside the main
-// grammar via `_wildcard_interpolation`
-//   ({name}, {name.attr[idx]}, {name:flag})
-// distinguished from wildcard definition by scanner sentinels.  This phase-1
-// sub-grammar replicates that *interpolation* form as a standalone grammar.
-// A later phase replaces the coarse `text` handling with real bash rules while
-// keeping the `wildcard` node interface (name / flag fields) unchanged.
+// Semantics follow the actual Snakemake implementation:
+//   - src/snakemake/shell.py: the command is executed with bash (default,
+//     with a `set -euo pipefail;` prefix), so the literal text is a bash
+//     script;
+//   - src/snakemake/utils.py `format()`: the `{...}` parts are Python
+//     format fields (SequenceFormatter / QuotedFormatter), not input/output
+//     wildcards.  A field is `{name!conversion:format_spec}`; a format spec
+//     ending in `q` quotes with shlex.quote, ending in `u` stays unquoted.
+//   - `{{` / `}}` are escaped literal braces (format() requires repeating
+//     braces not used for variable access).
 //
-// Interpolation form (shell/message/script/notebook context):
-//   {name}            simple reference
-//   {name.attr[idx]}  attribute / subscript chain
-//   {name:flag}       with format flag (e.g. :q)
-//   {{                escaped literal {
+// So a shell string is:  bash script text  +  {field}  +  {{ }} escapes.
+// Phase 2 replaces the coarse `text` rule with real bash syntax; the
+// format-field structure below is the part that stays.
 
 module.exports = grammar({
     name: 'snakemake_shell',
@@ -28,32 +27,50 @@ module.exports = grammar({
 
     rules: {
         source: $ => repeat(choice(
-            $.wildcard,
+            $.format_field,
             $.escaped_brace,
             $.text
         )),
 
-        wildcard: $ => seq(
+        // Python format field: {name}, {name!r}, {name:spec}, {name!r:spec}
+        // with name optionally dotted / indexed.
+        format_field: $ => seq(
             '{',
             field('name', $.name),
             optional(seq(
+                '!',
+                field('conversion', $.conversion)
+            )),
+            optional(seq(
                 ':',
-                field('flag', $.flag)
+                optional(field('format_spec', $.format_spec))
             )),
             '}'
         ),
 
-        // {{ or }} are escaped literal braces, not wildcard delimiters.
+        // {{ or }} are escaped literal braces, not format delimiters.
         escaped_brace: $ => choice('{{', '}}'),
 
-        // name: an identifier optionally followed by .attr and/or [index]
-        // chains, e.g. "input", "input.a", "wildcards.sample", "input.a[0].b"
-        name: $ => /[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*|\[\d+\])*/,
+        // name: the variable being formatted, e.g. "input", "input[0]",
+        // "wildcards.sample", "config['key']", "input[-1].name".
+        // The bracketed part is always an index marker but its content is not
+        // necessarily numeric (string keys, negative indices, slices); kept
+        // permissive so that no valid format field produces a false error.
+        name: $ => /[_\p{XID_Start}][_\p{XID_Continue}]*(?:\.[_\p{XID_Start}][_\p{XID_Continue}]*|\[[^\]]*\])*/,
 
-        // flag: single word, currently only "q" (quote whitespace)
-        flag: $ => /\w+/,
+        // Python conversion flag (!r !s !a); kept permissive (any single
+        // non-brace char) so an unusual conversion never produces a false error.
+        conversion: _ => /[^{}]/,
 
-        // text: any run of non-brace characters
+        // Python format-spec text: "q" (shlex.quote), "u" (unquoted),
+        // ".2f", ">10", ...  A format spec may itself contain nested format
+        // fields (e.g. {x:{width}}), handled recursively.
+        format_spec: $ => repeat1(choice(
+            $.format_field,
+            /[^{}]+/
+        )),
+
+        // text: any run of non-brace characters (bash script body)
         text: $ => /[^{}]+/,
     }
 });

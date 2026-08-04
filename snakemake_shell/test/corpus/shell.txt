@@ -10,7 +10,7 @@ cat input > output
   (text))
 
 ===============================================================================
-Simple wildcard interpolation
+Simple format field
 ===============================================================================
 
 {input}
@@ -19,12 +19,12 @@ Simple wildcard interpolation
 
 (source
   (text)
-  (wildcard
+  (format_field
     name: (name))
   (text))
 
 ===============================================================================
-Wildcard with attribute
+Format field with attribute
 ===============================================================================
 
 {input.a}
@@ -33,12 +33,12 @@ Wildcard with attribute
 
 (source
   (text)
-  (wildcard
+  (format_field
     name: (name))
   (text))
 
 ===============================================================================
-Wildcard with subscript
+Format field with subscript
 ===============================================================================
 
 {input[3]}
@@ -47,12 +47,27 @@ Wildcard with subscript
 
 (source
   (text)
-  (wildcard
+  (format_field
     name: (name))
   (text))
 
 ===============================================================================
-Wildcard with format flag
+Format field with conversion
+===============================================================================
+
+{input!r}
+
+-------------------------------------------------------------------------------
+
+(source
+  (text)
+  (format_field
+    name: (name)
+    conversion: (conversion))
+  (text))
+
+===============================================================================
+Format field with format spec (quote flag)
 ===============================================================================
 
 {input:q}
@@ -61,9 +76,25 @@ Wildcard with format flag
 
 (source
   (text)
-  (wildcard
+  (format_field
     name: (name)
-    flag: (flag))
+    format_spec: (format_spec))
+  (text))
+
+===============================================================================
+Format field with conversion and format spec
+===============================================================================
+
+{input!r:>20}
+
+-------------------------------------------------------------------------------
+
+(source
+  (text)
+  (format_field
+    name: (name)
+    conversion: (conversion)
+    format_spec: (format_spec))
   (text))
 
 ===============================================================================
@@ -82,7 +113,7 @@ Escaped braces
   (text))
 
 ===============================================================================
-Command with several wildcards
+Command with several format fields
 ===============================================================================
 
 cat {input} > {output}
@@ -91,9 +122,42 @@ cat {input} > {output}
 
 (source
   (text)
-  (wildcard
+  (format_field
     name: (name))
   (text)
-  (wildcard
+  (format_field
+    name: (name))
+  (text))
+
+===============================================================================
+Mixed escaped braces and format field
+===============================================================================
+
+{{input}}{output}{{}}
+
+-------------------------------------------------------------------------------
+
+(source
+  (text)
+  (escaped_brace)
+  (text)
+  (escaped_brace)
+  (format_field
+    name: (name))
+  (escaped_brace)
+  (escaped_brace)
+  (text))
+
+===============================================================================
+Deep attribute / subscript chain
+===============================================================================
+
+{input.a.b[3].x}
+
+-------------------------------------------------------------------------------
+
+(source
+  (text)
+  (format_field
     name: (name))
   (text))

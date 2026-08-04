@@ -1,15 +1,18 @@
-; Wildcard interpolation name: highlight as variable
-(wildcard (name) @variable)
+; Python format field reference: plain variable unless a known job parameter
+; (highlights.json `job_params`), in which case it is a label.
+(format_field (name) @variable)
 
-; Format flag (:q etc.): highlight as builtin parameter
-(wildcard (flag) @variable.parameter.builtin)
+; job-parameter references -> label (config/input/log/output/params/resources/threads/wildcards)
+((format_field (name) @label)
+  (#match? @label "^(config|input|log|output|params|resources|threads|wildcards)"))
 
-; Directive label references in wildcard interpolations
-; e.g. {input}, {output.a}, {wildcards.sample}
-((wildcard (name) @label)
-  (#match? @label "^(input|jobid|log|output|params|resources|rule|threads|wildcards)"))
+; Python conversion flag (!r / !s / !a)
+(format_field (conversion) @function.builtin)
 
-; Literal shell text between wildcards
+; Format spec (:q quote, :u unquoted, .2f, >10, ...)
+(format_field (format_spec) @variable.parameter.builtin)
+
+; Literal bash script text between format fields
 (text) @string
 
 ; Escaped braces
