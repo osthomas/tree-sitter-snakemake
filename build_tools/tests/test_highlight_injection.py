@@ -272,6 +272,73 @@ def test_wildcards():
     ]
 
 
+def test_routing_whitelist_shell_and_message():
+    # shell:/message: use Python's str.format (format_wildcards) and get the
+    # snakemake_shell sub-grammar: format-field access (subscript, :q flags).
+    example = (
+        "rule r:\n"
+        '    input: a = "{sample}.txt"\n'
+        '    message: "converting {input[0]} via {params.p:q}"\n'
+        '    shell: "cat {input[0]} > {output.d:q}"\n'
+    )
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        # input: keyword-argument value -> iostr, wildcard (no subscript support)
+        *(("    ", ""), ("input", "label"), (': a = "', "")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".txt", "string")),
+        ('"\n', ""),
+        # message: -> snakemake_shell (format-field interpolation)
+        *(("    ", ""), ("message", "label"), (': "', "")),
+        *(("converting ", "string"), ("{", "string")),
+        *(("input", "label"), ("[", "punctuation.bracket")),
+        ("0", "label"),
+        *(
+            ("]", "punctuation.bracket"),
+            ("}", "string"),
+            (" via ", "string"),
+            ("{", "string"),
+        ),
+        *(("params", "label"), (".", "punctuation.delimiter")),
+        ("p", "variable.member"),
+        *((":", "string"), ("q", "variable.parameter.builtin"), ("}", "string")),
+        ('"\n', ""),
+        # shell: -> snakemake_shell (format-field interpolation)
+        *(("    ", ""), ("shell", "label"), (': "', "")),
+        *(("cat ", "string"), ("{", "string"), ("input", "label")),
+        *(("[", "punctuation.bracket"), ("0", "label"), ("]", "punctuation.bracket")),
+        *(("}", "string"), (" > ", "string"), ("{", "string")),
+        *(("output", "label"), (".", "punctuation.delimiter")),
+        ("d", "variable.member"),
+        *((":", "string"), ("q", "variable.parameter.builtin"), ("}", "string")),
+        ('"\n', ""),
+    ]
+
+
+def test_routing_whitelist_script_iostr():
+    # script:/notebook: paths are expanded with only wildcards/params (no
+    # format-field access), so they get snakemake_iostr: {params.x} is an
+    # attribute chain, and {input[0]} is NOT a valid reference (no subscript).
+    example = (
+        "rule r:\n"
+        '    output: "{sample}.out"\n'
+        '    script: "scripts/{params.scriptname}.py"\n'
+    )
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("output", "label"), (': "', "")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".out", "string")),
+        ('"\n', ""),
+        # script: -> iostr; {params.scriptname} is a dotted attribute chain
+        *(("    ", ""), ("script", "label"), (': "', "")),
+        *(("scripts/", "string"), ("{", "string")),
+        *(("params", "variable"), (".", "punctuation.delimiter")),
+        ("scriptname", "variable.member"),
+        *(("}", "string"), (".py", "string"), ('"\n', "")),
+    ]
+
+
 def test_use_rule_inheritance_highlights():
     assert get_highlights("use rule a as b with:\n") == [
         ("use", "keyword"),

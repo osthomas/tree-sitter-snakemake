@@ -1,18 +1,20 @@
 // Sub-grammar for Snakemake wildcard patterns embedded in strings.
 // Injected by the main snakemake grammar's injections.scm into string_content
-// nodes inside wildcard-capable directives (input, output, shell, etc.).
+// nodes inside wildcard-capable directives (input, output, log, params, conda,
+// container, script, notebook, ...).
 //
-// Handles two wildcard forms:
-//   Definition  (input/output/log/benchmark/conda):
-//     {name}            plain wildcard
-//     {name,constraint} wildcard with regex constraint
-//     {{                escaped literal {
+// Handles the wildcard-definition form:
+//   {name}            plain wildcard
+//   {name.attr}       dotted wildcard name (e.g. {params.x}, {wildcards.y})
+//   {name,constraint} wildcard with regex constraint
+//   {{                escaped literal {
 //
-//   Interpolation (shell/script/message/notebook):
-//     {name}            simple reference
-//     {name.attr[idx]}  attribute / subscript chain
-//     {name:flag}       with format flag (e.g. :q)
-//     {{                escaped literal {
+// NOTE: this sub-grammar intentionally does NOT model Python format-field
+// access.  Snakemake expands these strings with `apply_wildcards`, whose name
+// regex is [.\w]+ (dotted identifiers, no subscripts, no format flags), so
+// `{sample[i]}`, `{input:q}` etc. are NOT valid here.  Subscript/index and
+// :q/:u flags belong to snakemake_shell, which is injected into shell:/message:
+// where Python's string.Formatter applies.
 
 module.exports = grammar({
     name: 'snakemake_iostr',
@@ -31,52 +33,36 @@ module.exports = grammar({
         wildcard: $ => seq(
             '{',
             field('name', $.name),
-            optional(choice(
-                seq(',', field('constraint', $.constraint)),
-                seq(':', field('flag', $.flag))
-            )),
+            optional(seq(',', field('constraint', $.constraint))),
             '}'
         ),
 
         // {{ or }} are escaped literal braces, not wildcard delimiters.
         escaped_brace: $ => choice('{{', '}}'),
 
-        // name: an identifier optionally followed by .attr and/or [index] chains,
-        // e.g. "input", "input.a", "wildcards.sample", "input.a[0].b".
-        // Structured into identifier / attribute / subscript nodes so editors
-        // can highlight the parts (dot, brackets) like the Python grammar.
+        // name: an identifier optionally followed by .attr chains,
+        // e.g. "sample", "params.x", "wildcards.sample".
+        // Structured into identifier / attribute nodes so editors
+        // can highlight the parts (dot) like the Python grammar.
         name: $ => choice(
             $.identifier,
-            $.attribute,
-            $.subscript
+            $.attribute
         ),
 
         identifier: _ => /[a-zA-Z_]\w*/,
 
         // object.attribute  (dotted access; left-associative chaining)
         attribute: $ => prec.left(seq(
-            field('object', choice($.identifier, $.attribute, $.subscript)),
+            field('object', choice($.identifier, $.attribute)),
             '.',
             field('attribute', $.identifier)
         )),
 
-        // value[index]  (subscript access; index is kept permissive)
-        subscript: $ => prec.left(seq(
-            field('value', choice($.identifier, $.attribute, $.subscript)),
-            '[',
-            field('index', $.index),
-            ']'
-        )),
-
-        // index: any run without ']' or '}', e.g. "0", "-1", "'key'", "0:2"
-        index: _ => /[^\]}]+/,
-
-        // constraint: everything that is not a brace, allowing {N} quantifiers
-        // e.g. "\w+", "[A-Z]+", "(?:\d{2})"
-        constraint: $ => /(?:[^{}]|\{\d+\})+/,
-
-        // flag: single word, currently only "q" (quote whitespace)
-        flag: $ => /\w+/,
+        // constraint: everything that is not a brace, allowing {N} and {N,M}
+        // regex quantifiers to nest one level, e.g. "\w+", "[A-Z]+", "(?:\d{2})",
+        // "a{3,5}" — mirrors Snakemake's WILDCARD_REGEX constraint clause
+        // ([^{}]+ | \{\d+(,\d+)?\})*.
+        constraint: $ => /(?:[^{}]|\{\d+(,\d+)?\})+/,
 
         // text: any run of non-brace characters
         text: $ => /[^{}]+/,

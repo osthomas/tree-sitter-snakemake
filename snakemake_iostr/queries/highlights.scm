@@ -8,17 +8,6 @@
       "." @punctuation.delimiter
       attribute: (identifier) @variable.member)))
 
-; Subscript access: value[index]
-(wildcard
-  (name
-    (subscript
-      "[" @punctuation.bracket
-      (index) @number
-      "]" @punctuation.bracket)))
-
-; Format flag (:q etc.): highlight as builtin parameter
-(wildcard (flag) @variable.parameter.builtin)
-
 ; Literal string text between wildcard expressions
 (text) @string
 

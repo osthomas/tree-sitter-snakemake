@@ -56,10 +56,10 @@ Wildcard: constraint containing {N} quantifier
   (text))
 
 ===============================================================================
-Wildcard with format flag
+Wildcard: constraint containing {N,M} quantifier
 ===============================================================================
 
-{input:q}
+{w,a{3,5}}
 
 -------------------------------------------------------------------------------
 
@@ -67,7 +67,7 @@ Wildcard with format flag
   (text)
   (wildcard
     name: (name (identifier))
-    flag: (flag))
+    constraint: (constraint))
   (text))
 
 ===============================================================================
@@ -88,7 +88,7 @@ Name with attribute access
   (text))
 
 ===============================================================================
-Name with subscript
+Subscript is not a wildcard name
 ===============================================================================
 
 {input[3]}
@@ -98,10 +98,9 @@ Name with subscript
 (source
   (text)
   (wildcard
-    name: (name
-      (subscript
-        value: (identifier)
-        index: (index))))
+    name: (name (identifier))
+    (ERROR
+      (UNEXPECTED '[')))
   (text))
 
 ===============================================================================
@@ -117,13 +116,13 @@ Name with attribute and subscript chain
   (wildcard
     name: (name
       (attribute
-        object: (subscript
-          value: (attribute
-            object: (attribute
-              object: (identifier)
-              attribute: (identifier))
+        object: (attribute
+          object: (attribute
+            object: (identifier)
             attribute: (identifier))
-          index: (index))
+          attribute: (identifier))
+        (ERROR
+          (UNEXPECTED '['))
         attribute: (identifier))))
   (text))
 
