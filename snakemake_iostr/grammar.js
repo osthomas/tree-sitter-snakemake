@@ -1,19 +1,20 @@
 // Sub-grammar for Snakemake wildcard patterns embedded in strings.
 // Injected by the main snakemake grammar's injections.scm into string_content
-// nodes inside wildcard-capable directives (input, output, log, params, conda,
-// container, script, notebook, ...).
+// nodes inside wildcard-definition directives (input, output, log, benchmark,
+// params, conda, container, singularly, containerized).
 //
 // Handles the wildcard-definition form:
-//   {name}            plain wildcard
-//   {name.attr}       dotted wildcard name (e.g. {params.x}, {wildcards.y})
+//   {name}            plain wildcard (name is a Python identifier)
 //   {name,constraint} wildcard with regex constraint
 //   {{                escaped literal {
 //
 // NOTE: this sub-grammar intentionally does NOT model Python format-field
 // access.  Snakemake expands these strings with `apply_wildcards`, whose name
-// regex is [.\w]+ (dotted identifiers, no subscripts, no format flags), so
-// `{sample[i]}`, `{input:q}` etc. are NOT valid here.  Subscript/index and
-// :q/:u flags belong to snakemake_shell, which is injected into shell:/message:
+// is validated as a plain identifier (letters/digits/underscores): dotted
+// names like `{params.x}` fail with "bad character in group name" and
+// `{output.a}` raises a WildcardError, and subscripts/format flags never
+// match.  Attribute/subscript/index/`:q`/`:u` access belongs to
+// snakemake_shell, which is injected into shell:/message:/script:/notebook:
 // where Python's string.Formatter applies.
 
 module.exports = grammar({
@@ -32,7 +33,7 @@ module.exports = grammar({
 
         wildcard: $ => seq(
             '{',
-            field('name', $.name),
+            field('name', $.identifier),
             optional(seq(',', field('constraint', $.constraint))),
             '}'
         ),
@@ -40,23 +41,8 @@ module.exports = grammar({
         // {{ or }} are escaped literal braces, not wildcard delimiters.
         escaped_brace: $ => choice('{{', '}}'),
 
-        // name: an identifier optionally followed by .attr chains,
-        // e.g. "sample", "params.x", "wildcards.sample".
-        // Structured into identifier / attribute nodes so editors
-        // can highlight the parts (dot) like the Python grammar.
-        name: $ => choice(
-            $.identifier,
-            $.attribute
-        ),
-
+        // name: a plain Python identifier, e.g. "sample".
         identifier: _ => /[a-zA-Z_]\w*/,
-
-        // object.attribute  (dotted access; left-associative chaining)
-        attribute: $ => prec.left(seq(
-            field('object', choice($.identifier, $.attribute)),
-            '.',
-            field('attribute', $.identifier)
-        )),
 
         // constraint: everything that is not a brace, allowing {N} and {N,M}
         // regex quantifiers to nest one level, e.g. "\w+", "[A-Z]+", "(?:\d{2})",

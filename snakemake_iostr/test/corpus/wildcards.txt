@@ -20,7 +20,7 @@ Simple wildcard
 (source
   (text)
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (text))
 
 ===============================================================================
@@ -34,7 +34,7 @@ Wildcard with constraint
 (source
   (text)
   (wildcard
-    name: (name (identifier))
+    name: (identifier)
     constraint: (constraint))
   (text))
 
@@ -49,10 +49,10 @@ Wildcard: constraint containing {N} quantifier
 (source
   (text)
   (wildcard
-    name: (name (identifier))
+    name: (identifier)
     constraint: (constraint))
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (text))
 
 ===============================================================================
@@ -66,12 +66,12 @@ Wildcard: constraint containing {N,M} quantifier
 (source
   (text)
   (wildcard
-    name: (name (identifier))
+    name: (identifier)
     constraint: (constraint))
   (text))
 
 ===============================================================================
-Name with attribute access
+Dotted name is not a wildcard name
 ===============================================================================
 
 {output.a}
@@ -81,10 +81,10 @@ Name with attribute access
 (source
   (text)
   (wildcard
-    name: (name
-      (attribute
-        object: (identifier)
-        attribute: (identifier))))
+    name: (identifier)
+    (ERROR
+      (UNEXPECTED '.')
+      (identifier)))
   (text))
 
 ===============================================================================
@@ -98,7 +98,7 @@ Subscript is not a wildcard name
 (source
   (text)
   (wildcard
-    name: (name (identifier))
+    name: (identifier)
     (ERROR
       (UNEXPECTED '[')))
   (text))
@@ -114,16 +114,14 @@ Name with attribute and subscript chain
 (source
   (text)
   (wildcard
-    name: (name
-      (attribute
-        object: (attribute
-          object: (attribute
-            object: (identifier)
-            attribute: (identifier))
-          attribute: (identifier))
-        (ERROR
-          (UNEXPECTED '['))
-        attribute: (identifier))))
+    (ERROR
+      (identifier)
+      (UNEXPECTED '.')
+      (identifier)
+      (UNEXPECTED '.')
+      (identifier)
+      (UNEXPECTED '['))
+    name: (identifier))
   (text))
 
 ===============================================================================
@@ -137,9 +135,9 @@ Multiple wildcards
 (source
   (text)
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (text))
 
 ===============================================================================
@@ -184,7 +182,7 @@ Mixed: escaped braces and wildcard
   (text)
   (escaped_brace)
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (text))
 
 ===============================================================================
@@ -198,7 +196,7 @@ prefix/{sample}/suffix
 (source
   (text)
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (text))
 
 ===============================================================================
@@ -215,7 +213,7 @@ Multiple wildcards and escaped brace
   (text)
   (escaped_brace)
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (escaped_brace)
   (escaped_brace)
   (text))
@@ -234,5 +232,5 @@ Unbalanced brace (invalid Snakemake, produces error)
   (text)
   (ERROR)
   (wildcard
-    name: (name (identifier)))
+    name: (identifier))
   (text))

@@ -1,12 +1,5 @@
-; Wildcard name: highlight as variable (parts get refined below)
-(wildcard (name) @variable)
-
-; Attribute access: object.attr
-(wildcard
-  (name
-    (attribute
-      "." @punctuation.delimiter
-      attribute: (identifier) @variable.member)))
+; Wildcard name: highlight as variable
+(wildcard name: (identifier) @variable)
 
 ; Literal string text between wildcard expressions
 (text) @string

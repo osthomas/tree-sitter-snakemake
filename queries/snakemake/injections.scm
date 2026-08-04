@@ -3,9 +3,9 @@
 ; Snakemake has some magic on strings, which follows a specific grammar and gets exclusive injection.
 ; Routing is by explicit whitelist of directive names (the directive `name` field is an anonymous
 ; token, so the rules below match the directive node's text directly):
-;   - shell/message -> snakemake_shell (Python format-field interpolation):
+;   - shell/message/script/notebook -> snakemake_shell (Python format-field interpolation):
 ;     for both a single string and concatenated strings
-;   - wildcard-capable directives (input, output, log, params, ...) -> snakemake_iostr
+;   - wildcard-definition directives (input, output, log, params, ...) -> snakemake_iostr
 ;     (wildcard definition): for single strings only, either a positional parameter or a
 ;     keyword-argument value (direct children of directive_parameters; see the nested-string note below)
 ;
@@ -14,14 +14,16 @@
 ;     string.Formatter, so the full format minilanguage applies: {output.d}, {input[0]},
 ;     {params[key]}, {wildcards.sample}, and the :q/:u quoting flags.  The snakemake_shell
 ;     sub-grammar therefore models Python format fields (name/attribute/subscript + conversion + format_spec).
-;   - input/output/log/benchmark/params/conda/container/singularity/containerized are expanded
-;     with `apply_wildcards` (WILDCARD_REGEX), where the wildcard name is [.\w]+ (dotted
-;     identifiers, no subscripts) with an optional {name,constraint} regex.  Subscript access like
-;     {sample[i]} is NOT valid there, so snakemake_iostr models only identifier/attribute chains
-;     (no subscript, no flag).
 ;     script:/notebook: paths are expanded with `utils.format(path, wildcards=..., params=...)`
-;     which only makes {params.x} / {wildcards.y} available; those are simple attribute chains
-;     too, so they share snakemake_iostr.
+;     (jobs.py `_path_to_source_file`, notebook.py) — the same string.Formatter semantics,
+;     restricted to wildcards/params — so they share snakemake_shell (single strings only,
+;     since these are file paths).
+;   - input/output/log/benchmark/params/conda/container/singularity/containerized are expanded
+;     with `apply_wildcards` (WILDCARD_REGEX), where the wildcard name is validated as a plain
+;     Python identifier (letters/digits/underscores).  Dotted names like {params.x} fail with
+;     "bad character in group name", subscripted names like {sample[i]} never match, and
+;     {name:q} flags are not part of the pattern — so snakemake_iostr models only an identifier
+;     plus an optional {name,constraint} regex.
 ;   - wrapper:/cwl:/template_engine: values are tags/paths, not format strings: no injection.
 ;   - envmodules: are plain module names (e.g. "bio/bwa/0.7.9"), no wildcards/format: no injection.
 ;
@@ -49,9 +51,15 @@
 ; strings — which we accepted to leave unhighlighted — and it would re-introduce the very
 ; string-interior scanner state this injection design was chosen to avoid.
 
-; ---- shell/message -> snakemake_shell (Python format-field interpolation, single + concatenated) ----
+; ---- shell/message/script/notebook -> snakemake_shell (Python format-field interpolation) ----
+; shell:/message: are expanded with `format_wildcards` (jobs.py) using Python's
+; string.Formatter, so the full format minilanguage applies: {output.d}, {input[0]},
+; {params[key]}, {wildcards.sample}, and the :q/:u quoting flags.
+; script:/notebook: paths are expanded with `utils.format(path, wildcards=..., params=...)`
+; — the same string.Formatter semantics, restricted to wildcards/params — so they share
+; the format-field grammar (single strings only, since these are file paths).
 ((directive
-  name: ["shell" "message"]
+  name: ["shell" "message" "script" "notebook"]
   (directive_parameters (string (string_content) @injection.content)))
  (#set! injection.language "snakemake_shell"))
 
@@ -60,10 +68,12 @@
   (directive_parameters (concatenated_string (string (string_content) @injection.content))))
  (#set! injection.language "snakemake_shell"))
 
-; ---- wildcard-capable directives -> snakemake_iostr (single strings only) ----
-; Directives whose string values are wildcard-definition file patterns (input/output/log/
-; benchmark) or simple {params.x}/{wildcards.y} references (params/script/notebook), all
-; expanded without Python format-field access, so no subscripts.
+; ---- wildcard-definition directives -> snakemake_iostr (single strings only) ----
+; input/output/log/benchmark/params/conda/container/singularity/containerized are expanded
+; with `apply_wildcards` (WILDCARD_REGEX), where the wildcard name is validated as a plain
+; Python identifier (letters/digits/underscores); dotted or subscripted names like
+; {params.x} / {sample[i]} are rejected at runtime, so the sub-grammar only models
+; identifier + optional {name,constraint}.
 ((directive
   name: [
     "benchmark"
@@ -72,10 +82,8 @@
     "containerized"
     "input"
     "log"
-    "notebook"
     "output"
     "params"
-    "script"
     "singularity"
   ]
   (directive_parameters (string (string_content) @injection.content)))
@@ -90,10 +98,8 @@
     "containerized"
     "input"
     "log"
-    "notebook"
     "output"
     "params"
-    "script"
     "singularity"
   ]
   (directive_parameters

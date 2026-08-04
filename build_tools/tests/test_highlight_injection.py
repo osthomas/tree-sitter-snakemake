@@ -316,9 +316,9 @@ def test_routing_whitelist_shell_and_message():
 
 
 def test_routing_whitelist_script_iostr():
-    # script:/notebook: paths are expanded with only wildcards/params (no
-    # format-field access), so they get snakemake_iostr: {params.x} is an
-    # attribute chain, and {input[0]} is NOT a valid reference (no subscript).
+    # script:/notebook: paths use `utils.format` (str.format semantics restricted
+    # to wildcards/params), so they get snakemake_shell: {params.scriptname} is a
+    # format field with attribute access.
     example = (
         "rule r:\n"
         '    output: "{sample}.out"\n'
@@ -330,10 +330,10 @@ def test_routing_whitelist_script_iostr():
         *(("    ", ""), ("output", "label"), (': "', "")),
         *(("{", "string"), ("sample", "variable"), ("}", "string"), (".out", "string")),
         ('"\n', ""),
-        # script: -> iostr; {params.scriptname} is a dotted attribute chain
+        # script: -> snakemake_shell; {params.scriptname} is a format field
         *(("    ", ""), ("script", "label"), (': "', "")),
         *(("scripts/", "string"), ("{", "string")),
-        *(("params", "variable"), (".", "punctuation.delimiter")),
+        *(("params", "label"), (".", "punctuation.delimiter")),
         ("scriptname", "variable.member"),
         *(("}", "string"), (".py", "string"), ('"\n', "")),
     ]

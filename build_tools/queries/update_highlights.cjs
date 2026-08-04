@@ -161,4 +161,5 @@ if (process.argv.includes("--check")) {
 }
 
 fs.writeFileSync(outputPath, updated)
+fs.mkdirSync(path.dirname(shellOutputPath), { recursive: true })
 fs.writeFileSync(shellOutputPath, shellUpdated)
