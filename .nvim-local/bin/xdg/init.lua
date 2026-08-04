@@ -32,6 +32,7 @@ end
 add_parser("snakemake")
 add_parser("snakemake_iostr")
 add_parser("snakemake_shell")
+add_parser("python")
 
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "snakemake",

@@ -17,6 +17,7 @@ fi
 mkdir -p "$RUNTIME_DIR/queries/snakemake"
 mkdir -p "$RUNTIME_DIR/queries/snakemake_iostr"
 mkdir -p "$RUNTIME_DIR/queries/snakemake_shell"
+mkdir -p "$RUNTIME_DIR/queries/python"
 mkdir -p "$RUNTIME_DIR/colors"
 mkdir -p "$CONFIG_DIR"
 mkdir -p "$PARSER_DIR"
@@ -34,6 +35,18 @@ cc -O2 -fPIC -Issnakemake_iostr/src -shared snakemake_iostr/src/parser.c \
 
 cc -O2 -fPIC -Issnakemake_shell/src -shared snakemake_shell/src/parser.c \
   -o "$PARSER_DIR/snakemake_shell.so"
+
+# python: the snakemake grammar is an extension of tree-sitter-python, and the
+# run:/shell: bodies are parsed with python rules.  The main highlights query
+# `inherits: python`, so nvim needs the python parser + highlights query for
+# run-block content (import statements, calls, ...) to be highlighted at all.
+PYTHON_SRC="$ROOT/node_modules/tree-sitter-python"
+if [ -d "$PYTHON_SRC/src" ]; then
+  cc -O2 -fPIC -I"$PYTHON_SRC/src" -shared "$PYTHON_SRC/src/parser.c" "$PYTHON_SRC/src/scanner.c" \
+    -o "$PARSER_DIR/python.so"
+  cp "$PYTHON_SRC/queries/highlights.scm" "$RUNTIME_DIR/queries/python/"
+  cp "$PYTHON_SRC/queries/tags.scm" "$RUNTIME_DIR/queries/python/" 2>/dev/null || true
+fi
 
 cp queries/snakemake/folds.scm "$RUNTIME_DIR/queries/snakemake/"
 cp queries/snakemake/highlights.scm "$RUNTIME_DIR/queries/snakemake/"
