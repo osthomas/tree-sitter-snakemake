@@ -2,10 +2,6 @@
 ; (highlights.json `job_params`), in which case it is a label.
 (format_field (name) @variable)
 
-; job-parameter references -> label (config/input/log/output/params/resources/threads/wildcards)
-((format_field (name) @label)
-  (#match? @label "^(config|input|log|output|params|resources|threads|wildcards)"))
-
 ; Python conversion flag (!r / !s / !a)
 (format_field (conversion) @function.builtin)
 
