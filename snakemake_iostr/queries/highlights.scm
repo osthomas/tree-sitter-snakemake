@@ -7,11 +7,6 @@
 ; Literal string text between wildcard expressions
 (text) @string
 
-; Directive label references in interpolation wildcards
-; e.g. {input}, {output.a}, {wildcards.sample}
-((wildcard (name) @label)
-  (#match? @label "^(input|jobid|log|output|params|resources|rule|threads|wildcards)"))
-
 ; Constraint content: inject as regex for further highlighting
 (wildcard
   (constraint) @injection.content

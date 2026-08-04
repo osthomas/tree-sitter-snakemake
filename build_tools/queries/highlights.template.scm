@@ -1,5 +1,11 @@
 ; inherits: python
 
+; String literal content.  Direct directive-parameter strings are injected into
+; a sub-grammar (snakemake_iostr / snakemake_shell); nested strings (e.g. inside
+; expand(...) calls or keyword-argument values) are not injected and get a plain
+; string highlight here.
+(string_content) @string
+
 ; Compound directives
 [
   "rule"

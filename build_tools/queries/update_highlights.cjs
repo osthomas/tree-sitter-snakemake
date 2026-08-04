@@ -9,16 +9,35 @@ const directivesPath = path.join(root, "directives.json")
 const templatePath = path.join(root, "build_tools", "queries", "highlights.template.scm")
 const outputPath = path.join(root, "queries", "snakemake", "highlights.scm")
 
+const shellTemplatePath = path.join(root, "build_tools", "queries", "highlights.shell.template.scm")
+const shellOutputPath = path.join(root, "snakemake_shell", "queries", "highlights.scm")
+
 const data = JSON.parse(fs.readFileSync(dataPath, "utf8"))
 const directives = JSON.parse(fs.readFileSync(directivesPath, "utf8"))
 const template = fs.readFileSync(templatePath, "utf8").trimEnd()
 const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : ""
+const shellTemplate = fs.readFileSync(shellTemplatePath, "utf8").trimEnd()
+const shellCurrent = fs.existsSync(shellOutputPath) ? fs.readFileSync(shellOutputPath, "utf8") : ""
 
 // Render a tree-sitter predicate that matches any generated keyword in a
 // stable order. Keeping the sort here makes highlight updates reviewable.
 function renderAnyOf(capture, items) {
     const unique = [...new Set(items)].sort()
     return `(#any-of? ${capture}\n${unique.map(item => `  "${item}"`).join("\n")})`
+}
+
+// Escape regex metacharacters so a generated job parameter name is never
+// interpreted as pattern syntax.
+function escapeRegex(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+// Render the `#match?` predicate used to label job-parameter references in
+// format fields of the shell sub-grammar.  Names are prefix-matched so that
+// attribute/index access (input.a, wildcards.sample, config['key']) labels too.
+function renderJobParamsMatch(capture) {
+    const names = [...new Set(data.job_params)].sort()
+    return `(#match? ${capture} "^(?:${names.map(escapeRegex).join("|")})")`
 }
 
 // Render bracketed string alternatives for directive names in the generated
@@ -110,14 +129,32 @@ const generated = `
   ${renderAnyOf("@function.builtin", data.helper_functions)})
 `.trim()
 
+// The shell sub-grammar's highlights derive from the same highlights.json
+// `job_params`, so the list is not duplicated in the query file.
+const shellGenerated = `
+; ---------------------------------------------------------------------------
+; GENERATED FROM highlights.json. Do not edit this section by hand.
+; ---------------------------------------------------------------------------
+
+; Job-parameter references -> label (input/output/wildcards/...)
+((format_field (name) @label)
+  ${renderJobParamsMatch("@label")})
+`.trim()
+
 const updated = `${template}\n\n${generated}\n`
+const shellUpdated = `${shellTemplate}\n\n${shellGenerated}\n`
 
 if (process.argv.includes("--check")) {
     if (updated !== current) {
-        process.stderr.write("highlights.scm is out of date. Run: node build_tools/queries/update_highlights.js\n")
+        process.stderr.write("queries/snakemake/highlights.scm is out of date. Run: node build_tools/queries/update_highlights.cjs\n")
+        process.exit(1)
+    }
+    if (shellUpdated !== shellCurrent) {
+        process.stderr.write("snakemake_shell/queries/highlights.scm is out of date. Run: node build_tools/queries/update_highlights.cjs\n")
         process.exit(1)
     }
     process.exit(0)
 }
 
 fs.writeFileSync(outputPath, updated)
+fs.writeFileSync(shellOutputPath, shellUpdated)

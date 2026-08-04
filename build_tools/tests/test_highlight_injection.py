@@ -184,56 +184,36 @@ def test_rule_and_directives():
         "#       ^^^^^^^ label\n"
     )
     highlights = get_highlights(example)
-    starts = [
+    assert highlights == [
         *(("rule", "keyword"), (" ", ""), ("ruleA", "type"), (":\n", "")),
         ("    # comment\n", ""),
         *(("    ", ""), ("input", "label"), (': a = "', "")),
         *(("b", "string"), ('",\n', "")),
         *(('        b = "', ""), ("c", "string"), ('",\n', "")),
-        *(('        c = "{', ""), ("sample", "variable"), ("}", "")),
-        *((".txt", "string"), ('",\n', "")),
-        *(("    ", ""), ("output", "label"), (': "{', "")),
-        *(("sample", "variable"), ("}", ""), (".tsv", "string")),
+        # keyword-argument value: injected into iostr, wildcard recognized
+        *(('        c = "', ""), ("{", "string"), ("sample", "variable"), ("}", "string"), (".txt", "string"), ('",\n', "")),
+        *(("    ", ""), ("output", "label"), (': "', "")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".tsv", "string")),
         *(('",\n', ""), ("# comment\n", "")),
         *(("        # comment\n", ""), ('        d = "', "")),
         *(("d", "string"), ('"\n', "")),
-    ]
-    middle = [
+        # shell: snakemake_shell format fields (braces / colon are string content)
+        *(("    ", ""), ("shell", "label"), (":\n", "")),
         ("#   ^^^^^ label\n", ""),
-        *(('        "', ""), ("cat ", "string"), ("{", "")),
-        *(("input", "label"), (":", "")),
+        *(('        "', ""), ("cat ", "string"), ("{", "string")),
+        *(("input", "label"), (":", "string")),
         ("q", "variable.parameter.builtin"),
-        *(("}", ""), (" > ", "string"), ("{", "")),
-        *(("output.d", "label"), (":", "")),
+        *(("}", "string"), (" > ", "string"), ("{", "string")),
+        *(("output.d", "label"), (":", "string")),
         ("q", "variable.parameter.builtin"),
-        *(('}"\n', ""), ('        f"{', ""), ("input", "label"), (':d}"\n', "")),
-        *(('        "{', ""), ("input", "label"), ('}"\n', "")),
-    ]
-    ends = [
+        *(("}", "string"), ('"\n', "")),
+        *(('        f"{', ""), ("input", "label"), (':d}"\n', "")),
+        *(('        "', ""), ("{", "string"), ("input", "label"), ("}", "string"), ('"\n', "")),
+        # run: is the terminal directive; shell above it means run is not a directive
+        ("    run:\n", ""),
         *(("        ", ""), ("threads", "label"), (" + 5\n", "")),
         ("#       ^^^^^^^ label\n", ""),
     ]
-    shell_idx = len(starts)
-    # Grammar allows only one terminal directive per rule body
-    assert (highlights[shell_idx] == ("    shell:\n", "")) ^ (
-        highlights[-len(ends) - 1] == ("    run:\n", "")
-    )
-    if highlights[shell_idx] == ("    shell:\n", ""):  # noqa
-        assert highlights == (
-            starts
-            + [("    shell:\n", "")]
-            + middle
-            + [("    ", ""), ("run", "label"), (":\n", "")]
-            + ends
-        )
-    else:  # noqa
-        assert highlights == (
-            starts
-            + [("    ", ""), ("shell", "label"), (":\n", "")]
-            + middle
-            + [("    run:\n", "")]
-            + ends
-        )
 
 
 def test_wildcards():
@@ -251,21 +231,23 @@ def test_wildcards():
     assert highlights == [
         *(("rule", "keyword"), (" ", ""), ("wildcard_highlights", "type"), (":\n", "")),
         *(("    ", ""), ("input", "label")),
-        *((': "{', ""), ("sample", "variable"), ("}", "")),
-        *((".txt", "string"), ('"\n', "")),
+        *((': "', ""), ("{", "string")),
+        *(("sample", "variable"), ("}", "string"), (".txt", "string")),
+        ('"\n', ""),
         *(("    ", ""), ("output", "label")),
-        *((': "{', ""), ("sample", "variable"), ("}", "")),
-        *((".tsv", "string"), ('"\n', "")),
+        *((': "', ""), ("{", "string")),
+        *(("sample", "variable"), ("}", "string"), (".tsv", "string")),
+        ('"\n', ""),
         *(("    ", ""), ("shell", "label"), (":\n", "")),
-        *(('        "', ""), ("cat ", "string"), ("{", "")),
-        *(("input", "label"), (":", "")),
+        *(('        "', ""), ("cat ", "string"), ("{", "string")),
+        *(("input", "label"), (":", "string")),
         ("q", "variable.parameter.builtin"),
-        *(("}", ""), (" > ", "string"), ("{", "")),
-        *(("output", "label"), ('}"\n', "")),
-        *(('        "{', ""), ("input.a", "label"), ("}", "")),
-        *((" ", "string"), ("{", "")),
-        *(("output.b", "label"), ('}"\n', "")),
-        *(('        "', ""), ("{{", "string.escape"), ("escaped", "string")),
+        *(("}", "string"), (" > ", "string"), ("{", "string")),
+        *(("output", "label"), ("}", "string"), ('"\n', "")),
+        *(('        "', ""), ("{", "string"), ("input.a", "label"), ("}", "string")),
+        *((" ", "string"), ("{", "string")),
+        *(("output.b", "label"), ("}", "string"), ('"\n', "")),
+        *(('        "', ""), ("{{", "string"), ("escaped", "string")),
         *(("}}", "string.escape"), ('"\n', "")),
         *(('        f"{', ""), ("input", "label"), (':q}"\n', "")),
     ]

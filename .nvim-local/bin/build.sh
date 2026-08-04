@@ -16,6 +16,7 @@ fi
 
 mkdir -p "$RUNTIME_DIR/queries/snakemake"
 mkdir -p "$RUNTIME_DIR/queries/snakemake_iostr"
+mkdir -p "$RUNTIME_DIR/queries/snakemake_shell"
 mkdir -p "$RUNTIME_DIR/colors"
 mkdir -p "$CONFIG_DIR"
 mkdir -p "$PARSER_DIR"
@@ -23,6 +24,7 @@ mkdir -p "$PARSER_DIR"
 node build_tools/queries/update_highlights.cjs
 "$ROOT/node_modules/.bin/tree-sitter" generate
 (cd "$ROOT/snakemake_iostr" && "$ROOT/node_modules/.bin/tree-sitter" generate)
+(cd "$ROOT/snakemake_shell" && "$ROOT/node_modules/.bin/tree-sitter" generate)
 
 cc -O2 -fPIC -Isrc -shared src/parser.c src/scanner.c \
   -o "$PARSER_DIR/snakemake.so"
@@ -30,12 +32,16 @@ cc -O2 -fPIC -Isrc -shared src/parser.c src/scanner.c \
 cc -O2 -fPIC -Issnakemake_iostr/src -shared snakemake_iostr/src/parser.c \
   -o "$PARSER_DIR/snakemake_iostr.so"
 
+cc -O2 -fPIC -Issnakemake_shell/src -shared snakemake_shell/src/parser.c \
+  -o "$PARSER_DIR/snakemake_shell.so"
+
 cp queries/snakemake/folds.scm "$RUNTIME_DIR/queries/snakemake/"
 cp queries/snakemake/highlights.scm "$RUNTIME_DIR/queries/snakemake/"
 cp queries/snakemake/injections.scm "$RUNTIME_DIR/queries/snakemake/"
 cp queries/snakemake/indents.scm "$RUNTIME_DIR/queries/snakemake/"
 cp queries/snakemake/locals.scm "$RUNTIME_DIR/queries/snakemake/"
 cp snakemake_iostr/queries/highlights.scm "$RUNTIME_DIR/queries/snakemake_iostr/"
+cp snakemake_shell/queries/highlights.scm "$RUNTIME_DIR/queries/snakemake_shell/"
 cp .nvim-local/bin/xdg/init.lua "$CONFIG_DIR/init.lua"
 cp .nvim-local/bin/xdg/colors/snakemake-dark.lua "$RUNTIME_DIR/colors/"
 

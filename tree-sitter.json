@@ -23,6 +23,14 @@
       "injection-regex": "^snakemake_iostr$",
       "path": "snakemake_iostr",
       "highlights": "snakemake_iostr/queries/highlights.scm"
+    },
+    {
+      "name": "snakemake_shell",
+      "camelcase": "SnakemakeShell",
+      "scope": "source.snakemake_shell",
+      "injection-regex": "^snakemake_shell$",
+      "path": "snakemake_shell",
+      "highlights": "snakemake_shell/queries/highlights.scm"
     }
   ],
   "metadata": {
