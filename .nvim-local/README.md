@@ -1,8 +1,23 @@
 Example of Neovim setup using tree-sitter-snakemake build from this project.
 
 ## Usage
-- `.pixi/envs/nvim/bin/nvim`
-  Local Neovim executable installed and accessed via `pixi run -e nvim`
+
+- `pixi run clean-nvim`
+  Builds and then launches Neovim in one step (=
+  `nvim-build` + `nvim-local`).
+- `pixi run nvim-build`
+  Performs a clean compile of the grammar parsers from this project's sources and refreshes the local runtime.
+- `pixi run nvim-local`
+  Launches Neovim with the project-local config and the freshly built parsers.
+
+### Pixi definition
+
+The tasks are defined in `[tool.pixi.feature.nvim]` of `pyproject.toml`.
+The `nvim` pixi feature provides the `neovim` dependency and sets `NVIM_APPNAME=nvim`, so Neovim reads only the project-local config and data under `.nvim-local/xdg/`, leaving your global configuration untouched.
+The three tasks above target the `nvim` pixi environment by default (`default-environment = "nvim"`).
+
+### Scripts
+
 - `.nvim-local/bin/clean.sh`
   Removes copied query files and compiled parsers.
 - `.nvim-local/bin/build.sh`
