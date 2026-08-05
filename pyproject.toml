@@ -126,6 +126,7 @@ NVIM_APPNAME = "nvim"
 [tool.pixi.feature.nvim.tasks.nvim-build]
 cmd = "bash .nvim-local/bin/clean.sh && bash .nvim-local/bin/build.sh"
 default-environment = "nvim"
+depends-on = ["build"]
 
 [tool.pixi.feature.nvim.tasks.nvim-local]
 cmd = ".nvim-local/bin/nvim-local"

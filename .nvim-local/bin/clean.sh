@@ -4,14 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LOCAL_ROOT="$ROOT/.nvim-local"
 
-# Keep runtime/pack so downloaded themes/plugins do not need to be fetched again.
-rm -rf "$LOCAL_ROOT/runtime/queries"
-rm -rf "$LOCAL_ROOT/runtime/colors"
-rm -rf "$LOCAL_ROOT/xdg/config"
-rm -rf "$LOCAL_ROOT/xdg/data"
-rm -rf "$LOCAL_ROOT/xdg/state"
-rm -rf "$LOCAL_ROOT/xdg/cache"
-
-mkdir -p "$LOCAL_ROOT/runtime"
-mkdir -p "$LOCAL_ROOT/xdg/config"
-mkdir -p "$LOCAL_ROOT/xdg/data"
+# Everything under runtime/ and xdg/ is regenerable: build.sh recompiles the
+# parsers, copies the queries/config/theme, and recreates the directory
+# layout.  runtime/pack (downloaded plugins) is not referenced by the local
+# config, so it is removed along with the rest.
+rm -rf "$LOCAL_ROOT/runtime"
+rm -rf "$LOCAL_ROOT/xdg"
