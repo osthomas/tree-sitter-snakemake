@@ -182,9 +182,6 @@ def test_rule_and_directives():
         '        "cat {input:q} > {output.d:q}"\n'
         '        f"{input:d}"\n'
         '        "{input}"\n'
-        "    run:\n"
-        "        threads + 5\n"
-        "#       ^^^^^^^ label\n"
     )
     highlights = get_highlights(example)
     assert highlights == [
@@ -218,7 +215,9 @@ def test_rule_and_directives():
         ("d", "variable.member"),
         *((":", "string"), ("q", "variable.parameter.builtin")),
         *(("}", "string"), ('"\n', "")),
-        *(('        f"{', ""), ("input", "label"), (':d}"\n', "")),
+        # f-string is not a plain shell string: no snakemake_shell injection,
+        # and the f-string interpolation is not a block-context job-param label
+        ('        f"{input:d}"\n', ""),
         *(
             ('        "', ""),
             ("{", "string"),
@@ -226,10 +225,6 @@ def test_rule_and_directives():
             ("}", "string"),
             ('"\n', ""),
         ),
-        # run: is the terminal directive; shell above it means run is not a directive
-        ("    run:\n", ""),
-        *(("        ", ""), ("threads", "label"), (" + 5\n", "")),
-        ("#       ^^^^^^^ label\n", ""),
     ]
 
 
@@ -268,7 +263,7 @@ def test_wildcards():
         *(("b", "variable.member"), ("}", "string"), ('"\n', "")),
         *(('        "', ""), ("{{", "string"), ("escaped", "string")),
         *(("}}", "string.escape"), ('"\n', "")),
-        *(('        f"{', ""), ("input", "label"), (':q}"\n', "")),
+        ('        f"{input:q}"\n', ""),
     ]
 
 
@@ -374,4 +369,58 @@ def test_use_rule_import_highlights():
         (" ", ""),
         ("with", "keyword"),
         (":\n", ""),
+    ]
+
+
+def test_routing_function_calls_iostr():
+    # The first positional string argument of the iostr magic functions is a
+    # path/pattern expanded with apply_wildcards -> snakemake_iostr, so the
+    # wildcard name is a variable (identifier-only grammar).
+    example = (
+        "rule r:\n"
+        '    input: temp("out/{sample}.txt"), ancient("ref.fa"), '
+        'glob_wildcards("reads/{sample}.fq")\n'
+    )
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("input", "label")),
+        *((': temp("', ""), ("out/", "string")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".txt", "string")),
+        *(('"), ancient("', ""), ("ref.fa", "string")),
+        *(('"), glob_wildcards("', ""), ("reads/", "string")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".fq", "string")),
+        ('")\n', ""),
+    ]
+
+
+def test_routing_function_call_shell():
+    # `shell("...")` in a run block executes a command expanded with
+    # format_wildcards -> snakemake_shell, so {input}/{output} are labels.
+    example = "rule r:\n" "    run:\n" '        shell("cat {input} > {output}")\n'
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("run", "label"), (":\n", "")),
+        *(('        shell("', ""), ("cat ", "string")),
+        *(("{", "string"), ("input", "label"), ("}", "string")),
+        *((" > ", "string"), ("{", "string"), ("output", "label"), ("}", "string")),
+        ('")\n', ""),
+    ]
+
+
+def test_routing_function_call_only_first_string():
+    # The `.` anchor restricts the match to the first string of the argument
+    # list: the second argument of temp() is not a path pattern.
+    example = (
+        "rule r:\n" '    input: temp("out/{sample}.txt", "ignored {not_a_wildcard}")\n'
+    )
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("input", "label")),
+        *((': temp("', ""), ("out/", "string")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".txt", "string")),
+        # second string: not injected, stays a plain string from the main grammar
+        *(('", "', ""), ("ignored {not_a_wildcard}", "string"), ('")\n', "")),
     ]

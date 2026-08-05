@@ -41,8 +41,8 @@ fi
 
 # Copy the project queries (checked-in and generated) into the runtime.
 cp queries/snakemake/*.scm "$RUNTIME_DIR/queries/snakemake/"
-cp snakemake_iostr/queries/highlights.scm "$RUNTIME_DIR/queries/snakemake_iostr/"
-cp snakemake_shell/queries/highlights.scm "$RUNTIME_DIR/queries/snakemake_shell/"
+cp snakemake_iostr/queries/*.scm "$RUNTIME_DIR/queries/snakemake_iostr/"
+cp snakemake_shell/queries/*.scm "$RUNTIME_DIR/queries/snakemake_shell/"
 
 # Copy the config and colorscheme sources.
 cp .nvim-local/bin/xdg/init.lua "$CONFIG_DIR/init.lua"

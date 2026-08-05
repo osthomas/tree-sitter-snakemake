@@ -80,6 +80,7 @@ snakemake_iostr/src/*
 !snakemake_iostr/grammar.js
 !snakemake_iostr/queries/
 !snakemake_iostr/queries/highlights.scm
+!snakemake_iostr/queries/injections.scm
 !snakemake_iostr/test/
 !snakemake_iostr/test/corpus/
 !snakemake_iostr/test/corpus/wildcards.txt

@@ -33,20 +33,21 @@
 ; Shell/message keep the concatenated injection because multi-line shell commands are the normal way to write them;
 ; a boundary-spanning field there simply renders imperfectly.
 ;
-; iostr also does NOT inject strings nested inside expressions/functions,
+; iostr also does NOT inject strings nested inside expressions/functions in general —
 ; e.g. `input: expand("x_{sample}")`, `output: file_path.genomedb("{dbname}") / "pan..{site}.tsv"`,
 ; or `params: x = lambda _: str(foo("{a}"))`.  Only strings that sit as a *direct* child of the
-; directive_parameters (a positional parameter or a keyword-argument value) get the wildcard
-; sub-grammar; nested strings get a plain string highlight from the main grammar.
+; directive_parameters (a positional parameter or a keyword-argument value), or as the first
+; positional argument of a whitelisted magic function (see "function calls" below), get the
+; sub-grammar; other nested strings get a plain string highlight from the main grammar.
 ;
 ; Why the boundary: the magic on a string is decided at runtime, not by its static syntax.
 ; Whether `{...}` inside a nested string acts as a wildcard/format field depends on the enclosing
 ; runtime function — `expand("x_{sample}")`, `file_path.genomedb("{dbname}")`, a lambda body, ...
 ; — which a parser cannot know.  Only strings whose context is defined by Snakemake's own grammar
-; (a directive argument) have statically knowable semantics, and those sit as direct children of
-; directive_parameters.  This is therefore a consequence of runtime inference, independent of how
-; the strings are parsed (injection vs. scanner marker tokens would both be unable to decide the
-; nested cases).
+; (a directive argument) or by a whitelisted function whose string semantics are fixed by its
+; implementation have statically knowable semantics.  This is therefore a consequence of runtime
+; inference, independent of how the strings are parsed (injection vs. scanner marker tokens would
+; both be unable to decide the nested cases).
 
 ; ---- shell/message/script/notebook -> snakemake_shell (Python format-field interpolation) ----
 ; shell:/message: are expanded with `format_wildcards` (jobs.py) using Python's
@@ -63,6 +64,19 @@
 ((directive
   name: ["shell" "message"]
   (directive_parameters (concatenated_string (string (string_content) @injection.content))))
+ (#set! injection.language "snakemake_shell"))
+
+; ---- `shell(...)` call -> snakemake_shell ----
+; In rule bodies (run: blocks) `shell("cmd")` executes the command via
+; `snakemake.shell` (shell.py), which expands the string with
+; `format(cmd, ...)` — the same string.Formatter semantics as the shell:
+; directive (format_wildcards).  The first positional argument is the command.
+((call
+  function: (identifier) @_func
+  arguments: (argument_list
+    .
+    (string (string_content) @injection.content)))
+ (#eq? @_func "shell")
  (#set! injection.language "snakemake_shell"))
 
 ; ---- wildcard-definition directives -> snakemake_iostr (single strings only) ----
@@ -101,4 +115,21 @@
   ]
   (directive_parameters
     (keyword_argument (string (string_content) @injection.content))))
+ (#set! injection.language "snakemake_iostr"))
+
+; ---- magic function calls -> snakemake_iostr ----
+; The first positional string argument of these functions is a path/pattern that
+; is expanded with apply_wildcards / WILDCARD_REGEX (io/__init__.py):
+;   glob_wildcards(pattern)              — explicitly a wildcard pattern
+;   ancient/directory/flag/local/protected/temp/temporary/touch(value) — path flags
+; The `.` anchor restricts the match to the first string of the argument list.
+; NOTE: expand() is intentionally NOT included: its pattern is expanded with
+; string.Formatter plus a wildcard subset (the extraction regex excludes `.`/`!`/`:`),
+; mixing wildcard definitions with format fields — neither sub-grammar fits alone.
+((call
+  function: (identifier) @_func
+  arguments: (argument_list
+    .
+    (string (string_content) @injection.content)))
+ (#any-of? @_func "ancient" "directory" "flag" "glob_wildcards" "local" "protected" "temp" "temporary" "touch")
  (#set! injection.language "snakemake_iostr"))

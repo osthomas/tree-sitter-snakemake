@@ -100,17 +100,20 @@ const generated = `
 ((identifier) @variable.builtin
   ${renderAnyOf("@variable.builtin", data.builtin_objects)})
 
-; Directive labels in block context (eg. within 'run:')
-((identifier) @label
-  ${renderAnyOf("@label", data.job_params)}
-  (#has-ancestor? @label "directive")
-  (#has-ancestor? @label "block"))
-
-; Bare job parameter objects in Python blocks
+; Job parameter objects used in run-style blocks (eg. within 'run:')
+; Structural (block ...) patterns instead of #has-ancestor? "directive" "block":
+; the tree-sitter CLI/highlight crate does not evaluate that general predicate
+; (nvim does), so a structural pattern renders identically everywhere.
+; The (_ ...) pattern covers identifiers nested one expression level deep
+; (threads + 5, x = input, params["k"], ...).
 (block
   (expression_statement
     (identifier) @label
     ${renderAnyOf("@label", data.job_params)}))
+(block
+  (expression_statement
+    (_ (identifier) @label
+       ${renderAnyOf("@label", data.job_params)})))
 
 ; Attribute access on job parameters, e.g. output.foo
 (attribute
