@@ -15,12 +15,15 @@
     "workflow"
   ],
   "job_params": [
+    "bench_iteration",
     "config",
     "input",
+    "jobid",
     "log",
     "output",
     "params",
     "resources",
+    "rule",
     "threads",
     "wildcards"
   ],

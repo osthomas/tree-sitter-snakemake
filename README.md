@@ -53,3 +53,5 @@ Directive keywords and highlight keyword lists are kept in separate JSON files, 
 - `build_tools/queries/update_highlights.cjs`: combines the hand-written query template with the directive and highlight JSON data, and writes the editor-ready `queries/snakemake/highlights.scm`.
 
 When Snakemake adds, removes, or renames directives, update these JSON data files to reflect the changes, then run `pixi run build` or `pixi run clean-tests` to apply them.
+
+> **Warning**: `queries/snakemake/injections.scm` is **hand-written**, not generated. It routes strings to the `snakemake_iostr` / `snakemake_shell` sub-grammars via an explicit whitelist of directive names, and is the one query file with non-obvious special cases. If you touch string handling, read the document in its header first.

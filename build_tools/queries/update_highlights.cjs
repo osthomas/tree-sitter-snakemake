@@ -100,6 +100,12 @@ const generated = `
 ((identifier) @variable.builtin
   ${renderAnyOf("@variable.builtin", data.builtin_objects)})
 
+; Directive labels in block context (eg. within 'run:')
+((identifier) @label
+  ${renderAnyOf("@label", data.job_params)}
+  (#has-ancestor? @label "directive")
+  (#has-ancestor? @label "block"))
+
 ; Bare job parameter objects in Python blocks
 (block
   (expression_statement
