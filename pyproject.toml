@@ -49,6 +49,10 @@ default-environment = "build"
 cmd = "bash build_tools/scanner/sync-scanner.sh"
 default-environment = "build"
 
+[tool.pixi.feature.build.tasks.sync-bash-scanner]
+cmd = "bash build_tools/scanner/sync-bash-scanner.sh"
+default-environment = "build"
+
 [tool.pixi.tasks.assert-sync-scanner]
 cmd = "bash build_tools/scanner/assert-sync-scanner.sh"
 
@@ -62,9 +66,10 @@ tree-sitter generate\
  && tree-sitter init\
  && node build_tools/queries/update_highlights.cjs\
  && (cd snakemake_iostr && tree-sitter generate)\
+ && (cd snakemake_message && tree-sitter generate)\
  && (cd snakemake_shell && tree-sitter generate)\
 """
-depends-on = ["sync-scanner"]
+depends-on = ["sync-scanner", "sync-bash-scanner"]
 default-environment = "build"
 
 [tool.pixi.feature.dev.dependencies]
@@ -92,6 +97,10 @@ depends-on = ["sync-scanner"]
 cmd = "(cd snakemake_iostr && tree-sitter test)"
 default-environment = "dev"
 
+[tool.pixi.feature.dev.tasks.test-snakemake_message]
+cmd = "(cd snakemake_message && tree-sitter test)"
+default-environment = "dev"
+
 [tool.pixi.feature.dev.tasks.test-snakemake_shell]
 cmd = "(cd snakemake_shell && tree-sitter test)"
 default-environment = "dev"
@@ -104,6 +113,7 @@ default-environment = "dev"
 depends-on = [
   "test-snakemake",
   "test-snakemake_iostr",
+  "test-snakemake_message",
   "test-snakemake_shell",
   "test-html",
 ]

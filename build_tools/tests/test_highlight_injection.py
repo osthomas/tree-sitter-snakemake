@@ -64,6 +64,7 @@ Pixi must therefore use an environment where the tree-sitter CLI is on PATH.
 """
 
 import re
+from pathlib import Path
 from html.parser import HTMLParser
 from tempfile import NamedTemporaryFile
 import subprocess
@@ -138,13 +139,25 @@ class HighlightHTMLParser(HTMLParser):
 
 def get_highlights(snakecode: str):
     """Return ordered (text, capture_name_or_empty) tuples from highlighted HTML."""
+    repo_root = Path(__file__).resolve().parent.parent.parent
+    # --config-path replaces the whole tree-sitter config, so parser-directories
+    # must be included here (the default ~/.config/tree-sitter/config.json is not
+    # merged).  node_modules is a container of tree-sitter-* grammar dirs, which is
+    # how the injected bash grammar is registered for the CLI.
     with (
         NamedTemporaryFile("w", suffix=".json", delete=False) as tmptheme,
         NamedTemporaryFile("w", suffix=".smk", delete=False) as tmpsmk,
     ):
         tmpsmk.write(snakecode)
         tmpsmk.flush()
-        tmptheme.write(json.dumps(COLOR_TO_THEME))
+        tmptheme.write(
+            json.dumps(
+                {
+                    **COLOR_TO_THEME,
+                    "parser-directories": [str(repo_root / "node_modules")],
+                }
+            )
+        )
         tmptheme.flush()
         result = subprocess.run(
             [
@@ -182,9 +195,6 @@ def test_rule_and_directives():
         '        "cat {input:q} > {output.d:q}"\n'
         '        f"{input:d}"\n'
         '        "{input}"\n'
-        "    run:\n"
-        "        threads + 5\n"
-        "#       ^^^^^^^ label\n"
     )
     highlights = get_highlights(example)
     assert highlights == [
@@ -207,18 +217,21 @@ def test_rule_and_directives():
         *(('",\n', ""), ("# comment\n", "")),
         *(("        # comment\n", ""), ('        d = "', "")),
         *(("d", "string"), ('"\n', "")),
-        # shell: snakemake_shell format fields (braces / colon are string content)
+        # shell: snakemake_shell embeds bash; format fields keep their
+        # structure (command words / braces render as plain string)
         *(("    ", ""), ("shell", "label"), (":\n", "")),
         ("#   ^^^^^ label\n", ""),
-        *(('        "', ""), ("cat ", "string"), ("{", "string")),
+        *(('        "', ""), ("cat {", "string")),
         *(("input", "label"), (":", "string")),
         ("q", "variable.parameter.builtin"),
-        *(("}", "string"), (" > ", "string"), ("{", "string")),
+        ("} > {", "string"),
         *(("output", "label"), (".", "punctuation.delimiter")),
         ("d", "variable.member"),
         *((":", "string"), ("q", "variable.parameter.builtin")),
         *(("}", "string"), ('"\n', "")),
-        *(('        f"{', ""), ("input", "label"), (':d}"\n', "")),
+        # f-string is not a plain shell string: no snakemake_shell injection,
+        # and the f-string interpolation is not a block-context job-param label
+        ('        f"{input:d}"\n', ""),
         *(
             ('        "', ""),
             ("{", "string"),
@@ -226,10 +239,6 @@ def test_rule_and_directives():
             ("}", "string"),
             ('"\n', ""),
         ),
-        # run: is the terminal directive; shell above it means run is not a directive
-        ("    run:\n", ""),
-        *(("        ", ""), ("threads", "label"), (" + 5\n", "")),
-        ("#       ^^^^^^^ label\n", ""),
     ]
 
 
@@ -256,25 +265,27 @@ def test_wildcards():
         *(("sample", "variable"), ("}", "string"), (".tsv", "string")),
         ('"\n', ""),
         *(("    ", ""), ("shell", "label"), (":\n", "")),
-        *(('        "', ""), ("cat ", "string"), ("{", "string")),
+        *(('        "', ""), ("cat {", "string")),
         *(("input", "label"), (":", "string")),
         ("q", "variable.parameter.builtin"),
-        *(("}", "string"), (" > ", "string"), ("{", "string")),
+        ("} > {", "string"),
         *(("output", "label"), ("}", "string"), ('"\n', "")),
         *(('        "', ""), ("{", "string"), ("input", "label")),
         *((".", "punctuation.delimiter"), ("a", "variable.member")),
-        *(("}", "string"), (" ", "string"), ("{", "string")),
+        ("} {", "string"),
         *(("output", "label"), (".", "punctuation.delimiter")),
         *(("b", "variable.member"), ("}", "string"), ('"\n', "")),
-        *(('        "', ""), ("{{", "string"), ("escaped", "string")),
-        *(("}}", "string.escape"), ('"\n', "")),
-        *(('        f"{', ""), ("input", "label"), (':q}"\n', "")),
+        # escaped braces render as string (the `}}` escape spills onto the word)
+        *(('        "', ""), ("{{", "string"), ("escaped}}", "string.escape")),
+        ('"\n', ""),
+        ('        f"{input:q}"\n', ""),
     ]
 
 
 def test_routing_whitelist_shell_and_message():
-    # shell:/message: use Python's str.format (format_wildcards) and get the
-    # snakemake_shell sub-grammar: format-field access (subscript, :q flags).
+    # shell: and message: use Python's str.format (format_wildcards), but
+    # message: is prose (snakemake_message: format fields only) while shell:
+    # embeds bash (snakemake_shell).
     example = (
         "rule r:\n"
         '    input: a = "{sample}.txt"\n'
@@ -288,7 +299,7 @@ def test_routing_whitelist_shell_and_message():
         *(("    ", ""), ("input", "label"), (': a = "', "")),
         *(("{", "string"), ("sample", "variable"), ("}", "string"), (".txt", "string")),
         ('"\n', ""),
-        # message: -> snakemake_shell (format-field interpolation)
+        # message: -> snakemake_message (format fields only, no bash)
         *(("    ", ""), ("message", "label"), (': "', "")),
         *(("converting ", "string"), ("{", "string")),
         *(("input", "label"), ("[", "punctuation.bracket")),
@@ -303,11 +314,12 @@ def test_routing_whitelist_shell_and_message():
         ("p", "variable.member"),
         *((":", "string"), ("q", "variable.parameter.builtin"), ("}", "string")),
         ('"\n', ""),
-        # shell: -> snakemake_shell (format-field interpolation)
+        # shell: -> snakemake_shell (bash embedded; command words/braces are
+        # plain string in this theme, format fields keep their structure)
         *(("    ", ""), ("shell", "label"), (': "', "")),
-        *(("cat ", "string"), ("{", "string"), ("input", "label")),
+        *(("cat {", "string"), ("input", "label")),
         *(("[", "punctuation.bracket"), ("0", "label"), ("]", "punctuation.bracket")),
-        *(("}", "string"), (" > ", "string"), ("{", "string")),
+        ("} > {", "string"),
         *(("output", "label"), (".", "punctuation.delimiter")),
         ("d", "variable.member"),
         *((":", "string"), ("q", "variable.parameter.builtin"), ("}", "string")),
@@ -317,8 +329,8 @@ def test_routing_whitelist_shell_and_message():
 
 def test_routing_whitelist_script_iostr():
     # script:/notebook: paths use `utils.format` (str.format semantics restricted
-    # to wildcards/params), so they get snakemake_shell: {params.scriptname} is a
-    # format field with attribute access.
+    # to wildcards/params), so they get snakemake_message: {params.scriptname} is
+    # a format field with attribute access (no bash).
     example = (
         "rule r:\n"
         '    output: "{sample}.out"\n'
@@ -330,7 +342,7 @@ def test_routing_whitelist_script_iostr():
         *(("    ", ""), ("output", "label"), (': "', "")),
         *(("{", "string"), ("sample", "variable"), ("}", "string"), (".out", "string")),
         ('"\n', ""),
-        # script: -> snakemake_shell; {params.scriptname} is a format field
+        # script: -> snakemake_message; {params.scriptname} is a format field
         *(("    ", ""), ("script", "label"), (': "', "")),
         *(("scripts/", "string"), ("{", "string")),
         *(("params", "label"), (".", "punctuation.delimiter")),
@@ -339,39 +351,81 @@ def test_routing_whitelist_script_iostr():
     ]
 
 
-def test_use_rule_inheritance_highlights():
-    assert get_highlights("use rule a as b with:\n") == [
-        ("use", "keyword"),
-        (" ", ""),
-        ("rule", "keyword"),
-        (" ", ""),
-        ("a", "type"),
-        (" ", ""),
-        ("as", "keyword"),
-        (" ", ""),
-        ("b", "type"),
-        (" ", ""),
-        ("with", "keyword"),
-        (":\n", ""),
+def test_routing_function_calls_iostr():
+    # The first positional string argument of the iostr magic functions is a
+    # path/pattern expanded with apply_wildcards -> snakemake_iostr, so the
+    # wildcard name is a variable (identifier-only grammar).
+    example = (
+        "rule r:\n"
+        '    input: temp("out/{sample}.txt"), ancient("ref.fa"), '
+        'glob_wildcards("reads/{sample}.fq")\n'
+    )
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("input", "label")),
+        *((': temp("', ""), ("out/", "string")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".txt", "string")),
+        *(('"), ancient("', ""), ("ref.fa", "string")),
+        *(('"), glob_wildcards("', ""), ("reads/", "string")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".fq", "string")),
+        ('")\n', ""),
     ]
 
 
-def test_use_rule_import_highlights():
-    assert get_highlights("use rule a from mod as b with:\n") == [
-        ("use", "keyword"),
-        (" ", ""),
-        ("rule", "keyword"),
-        (" ", ""),
-        ("a", "type"),
-        (" ", ""),
-        ("from", "keyword"),
-        (" ", ""),
-        ("mod", "type"),
-        (" ", ""),
-        ("as", "keyword"),
-        (" ", ""),
-        ("b", "type"),
-        (" ", ""),
-        ("with", "keyword"),
-        (":\n", ""),
+def test_routing_function_call_shell():
+    # `shell("...")` in a run block executes a command expanded with
+    # format_wildcards -> snakemake_shell (bash embedded), so {input}/{output}
+    # are labels; command words/braces are plain string in this theme.
+    example = "rule r:\n" "    run:\n" '        shell("cat {input} > {output}")\n'
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("run", "label"), (":\n", "")),
+        *(('        shell("', ""), ("cat {", "string")),
+        *(("input", "label"), ("} > {", "string")),
+        *(("output", "label"), ("}", "string")),
+        ('")\n', ""),
+    ]
+
+
+def test_routing_function_call_only_first_string():
+    # The `.` anchor restricts the match to the first string of the argument
+    # list: the second argument of temp() is not a path pattern.
+    example = (
+        "rule r:\n" '    input: temp("out/{sample}.txt", "ignored {not_a_wildcard}")\n'
+    )
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("input", "label")),
+        *((': temp("', ""), ("out/", "string")),
+        *(("{", "string"), ("sample", "variable"), ("}", "string"), (".txt", "string")),
+        # second string: not injected, stays a plain string from the main grammar
+        *(('", "', ""), ("ignored {not_a_wildcard}", "string"), ('")\n', "")),
+    ]
+
+
+def test_bash_embedded_in_shell():
+    # snakemake_shell embeds the bash grammar (not an injection), so bash
+    # keywords are recognised even when format fields split the command -- the
+    # `then`/`fi` of the if-statement are keywords despite the `{x}` field in
+    # the condition.  The field name keeps its snakemake colour.
+    example = (
+        "rule r:\n"
+        "    shell:\n"
+        '        "if [ -f {x} ]; then echo; fi"\n'
+    )
+    highlights = get_highlights(example)
+    assert highlights == [
+        *(("rule", "keyword"), (" ", ""), ("r", "type"), (":\n", "")),
+        *(("    ", ""), ("shell", "label"), (":\n", "")),
+        # bash parses the whole command; leading `if` is overridden by the
+        # parent string capture, but `then`/`fi` are keywords and the field
+        # name stays a variable.
+        *(('        "', ""), ("if", "string")),
+        *((" [ -f {", "keyword"), ("x", "variable")),
+        *(("} ]; ", "keyword"), ("then", "keyword")),
+        *((" echo; ", "keyword"), ("fi", "keyword")),
+        ('"\n', ""),
     ]

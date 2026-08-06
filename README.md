@@ -54,4 +54,26 @@ Directive keywords and highlight keyword lists are kept in separate JSON files, 
 
 When Snakemake adds, removes, or renames directives, update these JSON data files to reflect the changes, then run `pixi run build` or `pixi run clean-tests` to apply them.
 
-> **Warning**: `queries/snakemake/injections.scm` is **hand-written**, not generated. It routes strings to the `snakemake_iostr` / `snakemake_shell` sub-grammars via an explicit whitelist of directive names, and is the one query file with non-obvious special cases. If you touch string handling, read the document in its header first.
+> **Warning**: `queries/snakemake/injections.scm` is **hand-written**, not generated. It routes strings to the `snakemake_iostr` / `snakemake_shell` sub-grammars via an explicit whitelist of directive names and magic function calls, and is the one query file with non-obvious special cases. If you touch string handling, read the document in its header first.
+
+## Design of sub-grammars
+
+Snakemake strings carry a special syntax: braces enclose variable names that either form filename patterns (e.g. `input`/`output` blocks) or get filled in at runtime (`shell` blocks).
+Highlighting that syntax while editing a Snakefile is valuable, but parsing it *inside* the main grammar would be a hazard:
+Snakemake is dynamic Python, and strings that build themselves (via concatenation `'a{' + (x := 'b}')` or calls `(lambda x: x+'}')('{x')`) cannot be decoded statically.
+Handling such extremes inside the scanner would risk breaking the parser.
+
+So string-internal highlighting lives entirely in the query layer and stays **out of the grammar and scanner**:
+`queries/snakemake/injections.scm` recognizes the surrounding context (a directive or a magic function) and injects a dedicated sub-grammar over the `string_content` range at highlight time.
+
+This decoupling:
+
+1. lets editors (e.g. nvim) correctly track every element inside a string;
+2. guarantees sub-grammar concerns never affect the outer analysis, so the same infrastructure stays valid as a unified grammar that all snakemake-adjacent tools can build on;
+3. enables richer lexical highlighting, such as the format fields inside shell commands and potential capability of bash highlighting;
+4. keeps the distinct syntaxes separate: Snakemake syntax, wildcard strings, shell strings, and the contexts that select them;
+5. keeps context detection flexible: magic functions like `touch()` / `shell()` are recognized and rendered without touching the grammar.
+
+Because the sub-grammars are applied only when an editor's highlight engine re-parses a matched range, the parser knows nothing about them;
+`grammar.js` remains the sole source of the parse tree, so every string stays a plain `string_content` node with no sub-grammar structure.
+API consumers (i.e. the Python binding) read no query files, so their result is independent of `injections.scm` / `highlights.scm` and unaffected by any sub-grammar details.

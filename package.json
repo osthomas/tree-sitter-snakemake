@@ -15,12 +15,16 @@
     "grammar.js",
     "tree-sitter.json",
     "queries/*",
-    "src/**"
+    "src/**",
+    "snakemake_*/grammar.js",
+    "snakemake_*/queries/**",
+    "snakemake_*/src/**"
   ],
   "dependencies": {
     "tree-sitter-python": "^0.25.0"
   },
   "devDependencies": {
+    "tree-sitter-bash": "^0.25.1",
     "tree-sitter-cli": "^0.25.9"
   },
   "peerDependencies": {

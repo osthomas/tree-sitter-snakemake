@@ -22,7 +22,16 @@
       "scope": "source.snakemake_iostr",
       "injection-regex": "^snakemake_iostr$",
       "path": "snakemake_iostr",
-      "highlights": "snakemake_iostr/queries/highlights.scm"
+      "highlights": "snakemake_iostr/queries/highlights.scm",
+      "injections": "snakemake_iostr/queries/injections.scm"
+    },
+    {
+      "name": "snakemake_message",
+      "camelcase": "SnakemakeMessage",
+      "scope": "source.snakemake_message",
+      "injection-regex": "^snakemake_message$",
+      "path": "snakemake_message",
+      "highlights": "snakemake_message/queries/highlights.scm"
     },
     {
       "name": "snakemake_shell",
