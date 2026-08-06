@@ -17,13 +17,8 @@ rule ruleA:
         "cat {input:q} > {output.d:q}"
 #             ^^^^^ label
 #                         ^^^^^^^^ label
-        f"{input:d}"
-#          ^^^^^ !label
         "{input}"
 #         ^^^^^ label
-
-threads = 3
-#^^^^^^ !label
 
 if True:
     rule B:

@@ -10,49 +10,6 @@ Uses `tree-sitter highlight --html` with a custom theme that assigns
 unique colors to each capture type.  This code path is identical to what
 editors (Neovim, Helix) use.
 
-Why not `tree-sitter test` assertions?
----------------------------------------
-`tree-sitter test` has a latent out-of-bounds bug when highlight assertions
-cover captures that originate from an injected sub-grammar.  The relevant line
-in crates/cli/src/test_highlight.rs (v0.26.8):
-
-    let highlight_name = &highlight_names[(highlight.2).0];  // line 171
-
-`highlight_names` is built exclusively from the *primary* grammar's capture
-table.  Each grammar in a multi-grammar injection compiles its captures into a
-*global* index space shared across all grammars; injected captures receive
-indices that continue after the primary grammar's range.  `tree-sitter test`
-never merges the injected grammar's captures into `highlight_names`, so those
-higher indices are out of bounds.
-
-Concrete example (observed with tree-sitter-cli v0.26.8):
-
-    thread 'main' panicked at crates/cli/src/test_highlight.rs:171:39:
-    index out of bounds: the len is 9 but the index is 9
-
-The panic is silently data-dependent: it only fires when a capture from the
-injected grammar receives a global index >= len(highlight_names).  Whether
-that happens depends on how many captures the primary grammar explicitly
-declares.  For example, `@label` from the injected grammar may share an index
-already claimed by the primary (no panic), while `@variable.parameter.builtin`
-gets a fresh index beyond the primary's range (panic).
-
-Current state (build branch):  queries/snakemake/highlights.scm explicitly
-declares `@variable` and `@function.builtin`, making the primary capture table
-large enough that all snakemake_iostr indices currently fall within bounds.
-`tree-sitter test` therefore does not panic *today* — but this is a fragile
-coincidence: adding a new capture to snakemake_iostr or removing one from the
-primary grammar could silently reintroduce the panic.
-
-Fix required upstream: either bounds-check line 171, or unify capture-index
-tables across injection boundaries before running highlight assertions.
-No upstream issue exists for this specific case as of 2026-05.
-
-This Python test uses `tree-sitter highlight --html` instead, which calls the
-`tree-sitter-highlight` Rust crate.  That crate correctly unifies capture
-indices across injection boundaries — the same code path used by editors
-(Neovim, Helix) — and is unaffected by the bug above.
-
 Test Usage:
   pixi run test-html
 
