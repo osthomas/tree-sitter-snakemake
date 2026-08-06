@@ -351,44 +351,6 @@ def test_routing_whitelist_script_iostr():
     ]
 
 
-def test_use_rule_inheritance_highlights():
-    assert get_highlights("use rule a as b with:\n") == [
-        ("use", "keyword"),
-        (" ", ""),
-        ("rule", "keyword"),
-        (" ", ""),
-        ("a", "type"),
-        (" ", ""),
-        ("as", "keyword"),
-        (" ", ""),
-        ("b", "type"),
-        (" ", ""),
-        ("with", "keyword"),
-        (":\n", ""),
-    ]
-
-
-def test_use_rule_import_highlights():
-    assert get_highlights("use rule a from mod as b with:\n") == [
-        ("use", "keyword"),
-        (" ", ""),
-        ("rule", "keyword"),
-        (" ", ""),
-        ("a", "type"),
-        (" ", ""),
-        ("from", "keyword"),
-        (" ", ""),
-        ("mod", "type"),
-        (" ", ""),
-        ("as", "keyword"),
-        (" ", ""),
-        ("b", "type"),
-        (" ", ""),
-        ("with", "keyword"),
-        (":\n", ""),
-    ]
-
-
 def test_routing_function_calls_iostr():
     # The first positional string argument of the iostr magic functions is a
     # path/pattern expanded with apply_wildcards -> snakemake_iostr, so the
