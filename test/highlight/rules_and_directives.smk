@@ -16,19 +16,9 @@ rule ruleA:
 #   ^^^^^ label
         "cat {input:q} > {output.d:q}"
 #             ^^^^^ label
-#                         ^^^^^^ label
-#                   ^ variable.parameter.builtin
-#                                  ^ variable.parameter.builtin
-        f"{input:d}"
-#          ^^^^^ !label
+#                         ^^^^^^^^ label
         "{input}"
 #         ^^^^^ label
-    run:
-        threads + 5
-#       ^^^^^^^ label
-
-threads = 3
-#^^^^^^ !label
 
 if True:
     rule B:
@@ -50,3 +40,31 @@ checkpoint X:
 #    ^^^^^ label
     output: 2
 #   ^^^^^ label
+
+rule pyrefs:
+#^^^^ keyword
+#    ^^^^^^ type
+    run:
+        rules.foo
+#       ^^^^^ variable.builtin
+#             ^^^ variable
+        checkpoints.bar.get
+#       ^^^^^^^^^^^ variable.builtin
+#                   ^^^ variable
+#                       ^^^ function.builtin
+        output.foo
+#       ^^^^^^ label
+#              ^^^ variable
+        input.bar
+#       ^^^^^ label
+#             ^^^ variable
+        Path
+#       ^^^^ type
+        WorkflowError
+#       ^^^^^^^^^^^^^ type
+        snakemake
+#       ^^^^^^^^^ variable.builtin
+        access
+#       ^^^^^^ variable.builtin
+        expand("x")
+#       ^^^^^^ function.builtin

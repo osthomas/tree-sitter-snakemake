@@ -4,7 +4,7 @@
     {
       "name": "snakemake",
       "camelcase": "Snakemake",
-      "title": "snakemake",
+      "title": "Snakemake",
       "scope": "source.snakemake",
       "file-types": [
         "Snakefile",
@@ -12,13 +12,40 @@
       ],
       "injection-regex": "^snakemake$",
       "class-name": "TreeSitterSnakemake",
-      "highlights": "queries/snakemake/highlights.scm"
+      "highlights": "queries/snakemake/highlights.scm",
+      "injections": "queries/snakemake/injections.scm",
+      "locals": "queries/snakemake/locals.scm"
+    },
+    {
+      "name": "snakemake_iostr",
+      "camelcase": "SnakemakeIoStr",
+      "scope": "source.snakemake_iostr",
+      "injection-regex": "^snakemake_iostr$",
+      "path": "snakemake_iostr",
+      "highlights": "snakemake_iostr/queries/highlights.scm",
+      "injections": "snakemake_iostr/queries/injections.scm"
+    },
+    {
+      "name": "snakemake_message",
+      "camelcase": "SnakemakeMessage",
+      "scope": "source.snakemake_message",
+      "injection-regex": "^snakemake_message$",
+      "path": "snakemake_message",
+      "highlights": "snakemake_message/queries/highlights.scm"
+    },
+    {
+      "name": "snakemake_shell",
+      "camelcase": "SnakemakeShell",
+      "scope": "source.snakemake_shell",
+      "injection-regex": "^snakemake_shell$",
+      "path": "snakemake_shell",
+      "highlights": "snakemake_shell/queries/highlights.scm"
     }
   ],
   "metadata": {
     "version": "2.1.0",
     "license": "MIT",
-    "description": "snakemake grammar for tree-sitter, based on tree-sitter-python",
+    "description": "Snakemake grammar for tree-sitter, based on tree-sitter-python",
     "authors": [
       {
         "name": "Oliver Thomas"

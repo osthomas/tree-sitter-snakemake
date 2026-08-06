@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tree-sitter-snakemake"
-description = "snakemake grammar for tree-sitter, based on tree-sitter-python"
+description = "Snakemake grammar for tree-sitter, based on tree-sitter-python"
 version = "2.1.0"
 keywords = ["incremental", "parsing", "tree-sitter", "snakemake"]
 classifiers = [
@@ -13,17 +13,130 @@ classifiers = [
   "Topic :: Text Processing :: Linguistic",
   "Typing :: Typed",
 ]
-authors = [{ name = "Oliver Thomas" }]
-requires-python = ">=3.10"
-license.text = "MIT"
+authors = [{ name = "Oliver Thomas" }, { name = "Aoran Hu" }]
+requires-python = ">=3.11"
+license = "MIT"
 readme = "README.md"
 
 [project.urls]
 Homepage = "https://github.com/osthomas/tree-sitter-snakemake"
 
-[project.optional-dependencies]
-core = ["tree-sitter~=0.24"]
-
 [tool.cibuildwheel]
-build = "cp310-*"
+build = "cp3{11,12,13}-*"
 build-frontend = "build"
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[tool.pixi.dependencies]
+
+[tool.pixi.environments]
+default = { solve-group = "default" }
+dev = { features = ["dev", "build"], solve-group = "default" }
+build = { features = ["build"], solve-group = "default" }
+nvim = { features = ["nvim"], no-default-feature = true }
+
+[tool.pixi.feature.build.dependencies]
+nodejs = ">=20"
+tree-sitter-cli = ">=0.26.11" # fixes the injected-capture OOB panic
+
+[tool.pixi.feature.build.tasks.npm-install]
+cmd = "npm ci"
+default-environment = "build"
+
+[tool.pixi.feature.build.tasks.sync-scanner]
+cmd = "bash build_tools/scanner/sync-scanner.sh"
+default-environment = "build"
+
+[tool.pixi.feature.build.tasks.sync-bash-scanner]
+cmd = "bash build_tools/scanner/sync-bash-scanner.sh"
+default-environment = "build"
+
+[tool.pixi.tasks.build]
+depends-on = ["generate-main", "generate-sub", "generate-highlights"]
+
+[tool.pixi.tasks.assert-sync-scanner]
+cmd = "bash build_tools/scanner/assert-sync-scanner.sh"
+
+[tool.pixi.feature.build.tasks.clean]
+cmd = "git clean -fdx --exclude=node_modules --exclude='.*' --exclude='*.md' --exclude=pixi.lock && rm -rf dist"
+default-environment = "build"
+
+[tool.pixi.feature.build.tasks.generate-main]
+cmd = "tree-sitter generate && tree-sitter init"
+depends-on = ["sync-scanner"]
+default-environment = "build"
+
+[tool.pixi.feature.build.tasks.generate-highlights]
+cmd = "node build_tools/queries/update_highlights.cjs"
+default-environment = "build"
+
+[tool.pixi.feature.build.tasks.generate-sub]
+cmd = """\
+(cd snakemake_iostr && tree-sitter generate)\
+ && (cd snakemake_message && tree-sitter generate)\
+ && (cd snakemake_shell && tree-sitter generate)\
+"""
+depends-on = ["sync-bash-scanner"]
+default-environment = "build"
+
+[tool.pixi.feature.dev.dependencies]
+python = "3.13.*"
+
+[tool.pixi.feature.dev.pypi-dependencies]
+tree-sitter-snakemake = { path = ".", editable = true }
+tree-sitter = "~=0.24"
+setuptools = "*"
+wheel = "*"
+pytest = "*"
+pytest-cov = "*"
+flake8 = "*"
+black = "*"
+isort = "*"
+
+[tool.pixi.feature.dev.tasks.test-snakemake]
+cmd = "tree-sitter test && pytest bindings"
+default-environment = "dev"
+depends-on = ["sync-scanner"]
+
+[tool.pixi.feature.dev.tasks.test-snakemake-sub]
+cmd = """ (cd snakemake_iostr && tree-sitter test) \
+       && (cd snakemake_message && tree-sitter test) \
+       && (cd snakemake_shell && tree-sitter test)
+"""
+default-environment = "dev"
+
+[tool.pixi.feature.dev.tasks.test-html]
+cmd = "pytest build_tools/tests/test_highlight_injection.py"
+default-environment = "dev"
+
+[tool.pixi.feature.dev.tasks.tests]
+depends-on = ["test-snakemake", "test-snakemake-sub", "test-html"]
+
+[tool.pixi.tasks.clean-tests]
+depends-on = ["clean", "npm-install", "build", "tests"]
+
+[tool.isort]
+profile = "black"
+
+[tool.pixi.feature.nvim]
+channels = ["https://prefix.dev/github-releases"]
+
+[tool.pixi.feature.nvim.dependencies]
+neovim = "*"
+
+[tool.pixi.feature.nvim.activation.env]
+NVIM_APPNAME = "nvim"
+
+[tool.pixi.feature.nvim.tasks.nvim-build]
+cmd = "bash .nvim-local/bin/clean.sh && bash .nvim-local/bin/build.sh"
+default-environment = "nvim"
+depends-on = ["build"]
+
+[tool.pixi.feature.nvim.tasks.nvim-local]
+cmd = ".nvim-local/bin/nvim-local"
+default-environment = "nvim"
+
+[tool.pixi.feature.nvim.tasks.clean-nvim]
+depends-on = ["nvim-build", "nvim-local"]

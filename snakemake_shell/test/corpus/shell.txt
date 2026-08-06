@@ -1,0 +1,270 @@
+==================
+Simple command with format field
+==================
+
+echo {input} > {output}
+
+---
+
+(program
+  (redirected_statement
+    body: (command
+      name: (command_name (word))
+      argument: (format_field
+        name: (name (identifier))))
+    redirect: (file_redirect
+      destination: (format_field
+        name: (name (identifier))))))
+
+==================
+If-statement with format field in condition
+==================
+
+if [ -f {x} ]; then echo; fi
+
+---
+
+(program
+  (if_statement
+    condition: (test_command
+      (unary_expression
+        operator: (test_operator)
+        (format_field
+          name: (name (identifier)))))
+    (command
+      name: (command_name (word)))))
+
+==================
+For-loop with format field
+==================
+
+for f in {input}; do echo $f; done
+
+---
+
+(program
+  (for_statement
+    variable: (variable_name)
+    value: (format_field
+      name: (name (identifier)))
+    body: (do_group
+      (command
+        name: (command_name (word))
+        argument: (simple_expansion
+          (variable_name))))))
+
+==================
+Format field with attribute
+==================
+
+{input.a}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (format_field
+        name: (name
+          (attribute
+            object: (identifier)
+            attribute: (identifier)))))))
+
+==================
+Deep attribute / subscript chain
+==================
+
+{input.a.b[3].x}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (format_field
+        name: (name
+          (attribute
+            object: (subscript
+              value: (attribute
+                object: (attribute
+                  object: (identifier)
+                  attribute: (identifier))
+                attribute: (identifier))
+              index: (index))
+            attribute: (identifier)))))))
+
+==================
+Escaped braces
+==================
+
+echo {{escaped}}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (word))
+    argument: (escaped_brace)
+    argument: (concatenation
+      (word)
+      (word)
+      (word))))
+
+==================
+Format field with attribute and subscript access
+==================
+
+cat {output.d} {input[0]} {params['key']} {wildcards.sample}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (word))
+    argument: (format_field
+      name: (name
+        (attribute
+          object: (identifier)
+          attribute: (identifier))))
+    argument: (format_field
+      name: (name
+        (subscript
+          value: (identifier)
+          index: (index))))
+    argument: (format_field
+      name: (name
+        (subscript
+          value: (identifier)
+          index: (index))))
+    argument: (format_field
+      name: (name
+        (attribute
+          object: (identifier)
+          attribute: (identifier))))))
+
+==================
+Field at the start of a pipeline
+==================
+
+{input} | grep foo
+
+---
+
+(program
+  (pipeline
+    (command
+      name: (command_name
+        (format_field
+          name: (name (identifier)))))
+    (command
+      name: (command_name
+        (word))
+      argument: (word))))
+
+==================
+Format field with subscript
+==================
+
+{input[3]}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (format_field
+        name: (name
+          (subscript
+            value: (identifier)
+            index: (index)))))))
+
+==================
+Format field with conversion
+==================
+
+{input!r}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (format_field
+        name: (name (identifier))
+        conversion: (conversion)))))
+
+==================
+Format field with format spec (quote flag)
+==================
+
+{input:q}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (format_field
+        name: (name (identifier))
+        format_spec: (format_spec)))))
+
+==================
+Format field with conversion and format spec
+==================
+
+{input!r:>20}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (format_field
+        name: (name (identifier))
+        conversion: (conversion)
+        format_spec: (format_spec)))))
+
+==================
+Command with several format fields
+==================
+
+cat {input} > {output}
+
+---
+
+(program
+  (redirected_statement
+    body: (command
+      name: (command_name
+        (word))
+      argument: (format_field
+        name: (name (identifier))))
+    redirect: (file_redirect
+      destination: (format_field
+        name: (name (identifier))))))
+
+==================
+Mixed escaped braces and format field
+==================
+
+{{input}}{output}{{}}
+
+---
+
+(program
+  (command
+    name: (command_name
+      (escaped_brace))
+    argument: (concatenation
+      (word)
+      (word)
+      (word)
+      (word)
+      (word)
+      (word)
+      (word)
+      (word)
+      (word)
+      (word))))

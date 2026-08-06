@@ -1,8 +1,8 @@
 {
   "name": "tree-sitter-snakemake",
   "version": "2.1.0",
-  "description": "snakemake grammar for tree-sitter, based on tree-sitter-python",
-  "repository": "https://github.com/osthomas/tree-sitter-python",
+  "description": "Snakemake grammar for tree-sitter, based on tree-sitter-python",
+  "repository": "https://github.com/osthomas/tree-sitter-snakemake",
   "license": "MIT",
   "author": "Oliver Thomas",
   "keywords": [
@@ -15,13 +15,17 @@
     "grammar.js",
     "tree-sitter.json",
     "queries/*",
-    "src/**"
+    "src/**",
+    "snakemake_*/grammar.js",
+    "snakemake_*/queries/**",
+    "snakemake_*/src/**"
   ],
   "dependencies": {
     "tree-sitter-python": "^0.25.0"
   },
   "devDependencies": {
-    "tree-sitter-cli": "^0.25.9"
+    "tree-sitter-bash": "^0.25.1",
+    "tree-sitter-cli": "^0.26.11"
   },
   "peerDependencies": {
     "tree-sitter": "^0.25.0"

@@ -1,0 +1,33 @@
+21a22
+>     IN_DIRECTIVE_PARAMETERS
+90a92
+> 
+95c97
+< bool tree_sitter_python_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
+---
+> bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
+99a102,105
+>     // directive parameters behave as if they were bracketed.
+>     // IN_DIRECTIVE_PARAMETERS is a sentinel token that is valid only within
+>     // directive_parameters
+>     within_brackets = within_brackets || valid_symbols[IN_DIRECTIVE_PARAMETERS];
+364c370
+< unsigned tree_sitter_python_external_scanner_serialize(void *payload, char *buffer) {
+---
+> unsigned tree_sitter_snakemake_external_scanner_serialize(void *payload, char *buffer) {
+392c398
+< void tree_sitter_python_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
+---
+> void tree_sitter_snakemake_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
+419c425
+< void *tree_sitter_python_external_scanner_create() {
+---
+> void *tree_sitter_snakemake_external_scanner_create() {
+428c434
+<     tree_sitter_python_external_scanner_deserialize(scanner, NULL, 0);
+---
+>     tree_sitter_snakemake_external_scanner_deserialize(scanner, NULL, 0);
+432c438
+< void tree_sitter_python_external_scanner_destroy(void *payload) {
+---
+> void tree_sitter_snakemake_external_scanner_destroy(void *payload) {
