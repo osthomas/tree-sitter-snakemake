@@ -3,21 +3,23 @@
 ; Snakemake has some magic on strings, which follows a specific grammar and gets exclusive injection.
 ; Routing is by explicit whitelist of directive names (the directive `name` field is an anonymous
 ; token, so the rules below match the directive node's text directly):
-;   - shell/message/script/notebook -> snakemake_shell (Python format-field interpolation):
+;   - shell -> snakemake_shell (bash embedded + Python format-field interpolation):
 ;     for both a single string and concatenated strings
+;   - message/script/notebook -> snakemake_message (Python format-field interpolation only,
+;     no bash): message:/script:/notebook: strings are prose / file paths, not shell commands.
 ;   - wildcard-definition directives (input, output, log, params, ...) -> snakemake_iostr
 ;     (wildcard definition): for single strings only, either a positional parameter or a
 ;     keyword-argument value (direct children of directive_parameters; see the nested-string note below)
 ;
 ; The split follows how Snakemake actually treats the strings:
-;   - shell: and message: are expanded with `format_wildcards` (jobs.py) using Python's
-;     string.Formatter, so the full format minilanguage applies: {output.d}, {input[0]},
-;     {params[key]}, {wildcards.sample}, and the :q/:u quoting flags.  The snakemake_shell
-;     sub-grammar therefore models Python format fields (name/attribute/subscript + conversion + format_spec).
-;     script:/notebook: paths are expanded with `utils.format(path, wildcards=..., params=...)`
-;     (jobs.py `_path_to_source_file`, notebook.py) — the same string.Formatter semantics,
-;     restricted to wildcards/params — so they share snakemake_shell (single strings only,
-;     since these are file paths).
+;   - shell: is expanded with `format_wildcards` (jobs.py) using Python's string.Formatter
+;     and executed as a bash script, so snakemake_shell embeds the bash grammar and models
+;     the format fields (name/attribute/subscript + conversion + format_spec) on top.
+;   - message: is also expanded with `format_wildcards`, but it is prose, not a shell command:
+;     snakemake_message models only the format fields.  script:/notebook: paths are expanded
+;     with `utils.format(path, wildcards=..., params=...)` (jobs.py `_path_to_source_file`,
+;     notebook.py) — the same string.Formatter semantics, restricted to wildcards/params —
+;     so they share snakemake_message (single strings only, since these are file paths).
 ;   - input/output/log/benchmark/params/conda/container/singularity/containerized are expanded
 ;     with `apply_wildcards` (WILDCARD_REGEX), where the wildcard name is validated as a plain
 ;     Python identifier (letters/digits/underscores).  Dotted names like {params.x} fail with
@@ -49,20 +51,17 @@
 ; inference, independent of how the strings are parsed (injection vs. scanner marker tokens would
 ; both be unable to decide the nested cases).
 
-; ---- shell/message/script/notebook -> snakemake_shell (Python format-field interpolation) ----
-; shell:/message: are expanded with `format_wildcards` (jobs.py) using Python's
-; string.Formatter, so the full format minilanguage applies: {output.d}, {input[0]},
-; {params[key]}, {wildcards.sample}, and the :q/:u quoting flags.
-; script:/notebook: paths are expanded with `utils.format(path, wildcards=..., params=...)`
-; — the same string.Formatter semantics, restricted to wildcards/params — so they share
-; the format-field grammar (single strings only, since these are file paths).
+; ---- shell -> snakemake_shell (bash + Python format-field interpolation) ----
+; shell: is expanded with `format_wildcards` (jobs.py) using Python's
+; string.Formatter and executed as a bash script; snakemake_shell embeds the
+; bash grammar with format fields recognized on top.
 ((directive
-  name: ["shell" "message" "script" "notebook"]
+  name: "shell"
   (directive_parameters (string (string_content) @injection.content)))
  (#set! injection.language "snakemake_shell"))
 
 ((directive
-  name: ["shell" "message"]
+  name: "shell"
   (directive_parameters (concatenated_string (string (string_content) @injection.content))))
  (#set! injection.language "snakemake_shell"))
 
@@ -78,6 +77,20 @@
     (string (string_content) @injection.content)))
  (#eq? @_func "shell")
  (#set! injection.language "snakemake_shell"))
+
+; ---- message/script/notebook -> snakemake_message (format fields only) ----
+; message: is prose expanded with `format_wildcards`; script:/notebook: paths
+; are expanded with `utils.format(path, wildcards=..., params=...)`.  None of
+; them is a shell command, so they get the format-field grammar without bash.
+((directive
+  name: ["message" "script" "notebook"]
+  (directive_parameters (string (string_content) @injection.content)))
+ (#set! injection.language "snakemake_message"))
+
+((directive
+  name: "message"
+  (directive_parameters (concatenated_string (string (string_content) @injection.content))))
+ (#set! injection.language "snakemake_message"))
 
 ; ---- wildcard-definition directives -> snakemake_iostr (single strings only) ----
 ; input/output/log/benchmark/params/conda/container/singularity/containerized are expanded

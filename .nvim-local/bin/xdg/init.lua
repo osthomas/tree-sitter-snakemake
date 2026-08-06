@@ -31,6 +31,7 @@ end
 
 add_parser("snakemake")
 add_parser("snakemake_iostr")
+add_parser("snakemake_message")
 add_parser("snakemake_shell")
 add_parser("python")
 

@@ -26,6 +26,14 @@
       "injections": "snakemake_iostr/queries/injections.scm"
     },
     {
+      "name": "snakemake_message",
+      "camelcase": "SnakemakeMessage",
+      "scope": "source.snakemake_message",
+      "injection-regex": "^snakemake_message$",
+      "path": "snakemake_message",
+      "highlights": "snakemake_message/queries/highlights.scm"
+    },
+    {
       "name": "snakemake_shell",
       "camelcase": "SnakemakeShell",
       "scope": "source.snakemake_shell",

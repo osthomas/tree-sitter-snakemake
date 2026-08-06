@@ -18,16 +18,18 @@ PARSER_DIR="$LOCAL_ROOT/xdg/data/nvim/site/parser"  # Built parsers into
 
 mkdir -p "$RUNTIME_DIR/queries/snakemake"
 mkdir -p "$RUNTIME_DIR/queries/snakemake_iostr"
+mkdir -p "$RUNTIME_DIR/queries/snakemake_message"
 mkdir -p "$RUNTIME_DIR/queries/snakemake_shell"
 mkdir -p "$RUNTIME_DIR/queries/python"
 mkdir -p "$RUNTIME_DIR/colors"
 mkdir -p "$CONFIG_DIR"
 mkdir -p "$PARSER_DIR"
 
-# Compile the three project parsers from the generated C sources.
-cc -O2 -fPIC -Isrc                 -shared src/parser.c src/scanner.c   -o "$PARSER_DIR/snakemake.so"
-cc -O2 -fPIC -Isnakemake_iostr/src -shared snakemake_iostr/src/parser.c -o "$PARSER_DIR/snakemake_iostr.so"
-cc -O2 -fPIC -Isnakemake_shell/src -shared snakemake_shell/src/parser.c -o "$PARSER_DIR/snakemake_shell.so"
+# Compile the project parsers from the generated C sources.
+cc -O2 -fPIC -Isrc                  -shared src/parser.c src/scanner.c   -o "$PARSER_DIR/snakemake.so"
+cc -O2 -fPIC -Isnakemake_iostr/src  -shared snakemake_iostr/src/parser.c -o "$PARSER_DIR/snakemake_iostr.so"
+cc -O2 -fPIC -Isnakemake_message/src -shared snakemake_message/src/parser.c -o "$PARSER_DIR/snakemake_message.so"
+cc -O2 -fPIC -Isnakemake_shell/src  -shared snakemake_shell/src/parser.c snakemake_shell/src/scanner.c -o "$PARSER_DIR/snakemake_shell.so"
 
 # nvim needs the python parser and highlight query for run-block content to be highlighted.
 PYTHON_SRC="$ROOT/node_modules/tree-sitter-python"
@@ -42,6 +44,7 @@ fi
 # Copy the project queries (checked-in and generated) into the runtime.
 cp queries/snakemake/*.scm "$RUNTIME_DIR/queries/snakemake/"
 cp snakemake_iostr/queries/*.scm "$RUNTIME_DIR/queries/snakemake_iostr/"
+cp snakemake_message/queries/*.scm "$RUNTIME_DIR/queries/snakemake_message/"
 cp snakemake_shell/queries/*.scm "$RUNTIME_DIR/queries/snakemake_shell/"
 
 # Copy the config and colorscheme sources.

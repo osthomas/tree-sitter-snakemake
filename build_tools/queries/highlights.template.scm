@@ -54,3 +54,14 @@
   ] @keyword
   name: (identifier) @type
   alias: (as_pattern_target) @type)
+
+; WORKAROUND for a tree-sitter-cli harness bug (filed upstream):
+; `tree-sitter test` snapshots the primary grammar's capture table before
+; injected sub-grammars (snakemake_iostr / snakemake_message / snakemake_shell,
+; which embeds bash) are configured; their captures get global indices out of
+; bounds and panic in test_highlight.rs.  These patterns match nothing; they
+; only register the names so injected captures stay in bounds.  Remove once
+; upstream fixes https://github.com/tree-sitter/tree-sitter.
+((ERROR) @function @property @operator @constant @embedded)
+(comment) @comment
+

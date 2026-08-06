@@ -9,14 +9,24 @@ const directivesPath = path.join(root, "directives.json")
 const templatePath = path.join(root, "build_tools", "queries", "highlights.template.scm")
 const outputPath = path.join(root, "queries", "snakemake", "highlights.scm")
 
-const shellTemplatePath = path.join(root, "build_tools", "queries", "highlights.shell.template.scm")
+const messageTemplatePath = path.join(root, "build_tools", "queries", "highlights.message.template.scm")
+const messageOutputPath = path.join(root, "snakemake_message", "queries", "highlights.scm")
+
+// The format-field highlight rules are shared by snakemake_message and
+// snakemake_shell.  The shell highlights additionally embed the bash
+// highlights from tree-sitter-bash (a dev dependency).
+const formatFieldTemplatePath = path.join(root, "build_tools", "queries", "highlights.format-field.template.scm")
+const bashHighlightsPath = path.join(root, "node_modules", "tree-sitter-bash", "queries", "highlights.scm")
 const shellOutputPath = path.join(root, "snakemake_shell", "queries", "highlights.scm")
 
 const data = JSON.parse(fs.readFileSync(dataPath, "utf8"))
 const directives = JSON.parse(fs.readFileSync(directivesPath, "utf8"))
 const template = fs.readFileSync(templatePath, "utf8").trimEnd()
 const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : ""
-const shellTemplate = fs.readFileSync(shellTemplatePath, "utf8").trimEnd()
+const messageTemplate = fs.readFileSync(messageTemplatePath, "utf8").trimEnd()
+const formatFieldTemplate = fs.readFileSync(formatFieldTemplatePath, "utf8").trimEnd()
+const bashHighlights = fs.readFileSync(bashHighlightsPath, "utf8").trimEnd()
+const messageCurrent = fs.existsSync(messageOutputPath) ? fs.readFileSync(messageOutputPath, "utf8") : ""
 const shellCurrent = fs.existsSync(shellOutputPath) ? fs.readFileSync(shellOutputPath, "utf8") : ""
 
 // Render a tree-sitter predicate that matches any generated keyword in a
@@ -155,11 +165,16 @@ const shellGenerated = `
 `.trim()
 
 const updated = `${template}\n\n${generated}\n`
-const shellUpdated = `${shellTemplate}\n\n${shellGenerated}\n`
+const messageUpdated = `${messageTemplate}\n\n${formatFieldTemplate}\n\n${shellGenerated}\n`
+const shellUpdated = `${bashHighlights}\n\n${formatFieldTemplate}\n\n${shellGenerated}\n`
 
 if (process.argv.includes("--check")) {
     if (updated !== current) {
         process.stderr.write("queries/snakemake/highlights.scm is out of date. Run: node build_tools/queries/update_highlights.cjs\n")
+        process.exit(1)
+    }
+    if (messageUpdated !== messageCurrent) {
+        process.stderr.write("snakemake_message/queries/highlights.scm is out of date. Run: node build_tools/queries/update_highlights.cjs\n")
         process.exit(1)
     }
     if (shellUpdated !== shellCurrent) {
@@ -170,5 +185,7 @@ if (process.argv.includes("--check")) {
 }
 
 fs.writeFileSync(outputPath, updated)
+fs.mkdirSync(path.dirname(messageOutputPath), { recursive: true })
+fs.writeFileSync(messageOutputPath, messageUpdated)
 fs.mkdirSync(path.dirname(shellOutputPath), { recursive: true })
 fs.writeFileSync(shellOutputPath, shellUpdated)
