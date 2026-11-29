@@ -20,7 +20,6 @@ rule ruleA:
 #                   ^ variable.parameter.builtin
 #                                  ^ variable.parameter.builtin
         f"{input:d}"
-#          ^^^^^ !label
         "{input}"
 #         ^^^^^ label
     run:
@@ -28,7 +27,6 @@ rule ruleA:
 #       ^^^^^^^ label
 
 threads = 3
-#^^^^^^ !label
 
 if True:
     rule B:

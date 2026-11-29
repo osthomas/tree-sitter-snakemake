@@ -29,11 +29,7 @@ module a:
           (true)))
       (directive
         (directive_parameters
-          (identifier)))
-    )
-  )
-)
-
+          (identifier))))))
 
 ===============================================================================
 Rule import without exclude
@@ -53,13 +49,18 @@ use rule * from a as *_other
     (wildcard_import)
     module_name: (identifier))
   (rule_import
-    (rule_import_list (identifier))
+    (rule_import_list
+      (identifier))
     module_name: (identifier))
   (rule_import
-    (rule_import_list (identifier) (identifier))
+    (rule_import_list
+      (identifier)
+      (identifier))
     module_name: (identifier))
   (rule_import
-    (rule_import_list (identifier) (identifier))
+    (rule_import_list
+      (identifier)
+      (identifier))
     module_name: (identifier))
   (rule_import
     (wildcard_import)
@@ -68,9 +69,7 @@ use rule * from a as *_other
   (rule_import
     (wildcard_import)
     module_name: (identifier)
-    alias: (as_pattern_target))
-)
-
+    alias: (as_pattern_target)))
 
 ===============================================================================
 Rule import with exclude
@@ -82,31 +81,32 @@ use rule * from a exclude a as other_*
 use rule * from a exclude a, b as other_*
 
 -------------------------------------------------------------------------------
+
 (module
   (rule_import
     (wildcard_import)
     module_name: (identifier)
-    (rule_exclude_list (identifier))
-  )
+    (rule_exclude_list
+      (identifier)))
   (rule_import
     (wildcard_import)
     module_name: (identifier)
-    (rule_exclude_list (identifier) (identifier))
-  )
+    (rule_exclude_list
+      (identifier)
+      (identifier)))
   (rule_import
     (wildcard_import)
     module_name: (identifier)
-    (rule_exclude_list (identifier))
-    alias: (as_pattern_target)
-  )
+    (rule_exclude_list
+      (identifier))
+    alias: (as_pattern_target))
   (rule_import
     (wildcard_import)
     module_name: (identifier)
-    (rule_exclude_list (identifier) (identifier))
-    alias: (as_pattern_target)
-  )
-)
-
+    (rule_exclude_list
+      (identifier)
+      (identifier))
+    alias: (as_pattern_target)))
 
 ===============================================================================
 Rule inheritance
@@ -132,18 +132,19 @@ use rule a from b as c with:
         arguments: (directive_parameters
           (identifier)))))
   (rule_import
-    (rule_import_list (identifier))
+    (rule_import_list
+      (identifier))
     module_name: (identifier)
     body: (rule_body
       (directive
         arguments: (directive_parameters
           (identifier)))))
   (rule_import
-    (rule_import_list (identifier))
+    (rule_import_list
+      (identifier))
     module_name: (identifier)
     alias: (as_pattern_target)
     body: (rule_body
       (directive
         arguments: (directive_parameters
-          (identifier)))))
-)
+          (identifier))))))
