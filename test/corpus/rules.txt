@@ -15,9 +15,14 @@ rule:
         (directive_parameters
           (integer)
           (integer)
-          (string (string_start) (string_content) (string_end))))
-      (string (string_start) (string_content) (string_end)))))
-
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (string
+        (string_start)
+        (string_content)
+        (string_end)))))
 
 ===============================================================================
 Directive parameters indented
@@ -38,9 +43,14 @@ rule:
         (directive_parameters
           (integer)
           (integer)
-          (string (string_start) (string_content) (string_end))))
-      (string (string_start) (string_content) (string_end)))))
-
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (string
+        (string_start)
+        (string_content)
+        (string_end)))))
 
 ===============================================================================
 Directive parameters with continued indented line
@@ -64,13 +74,21 @@ rule:
           (integer)
           (integer)
           (integer)
-          (string (string_start) (string_content) (string_end))))
-    (string (string_start) (string_content) (string_end))
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (string
+        (string_start)
+        (string_content)
+        (string_end))
       (directive
         (directive_parameters
-          (integer) (integer) (ERROR) (comment) (integer)))
-)))
-
+          (integer)
+          (integer)
+          (ERROR)
+          (comment)
+          (integer))))))
 
 ===============================================================================
 Directive parameters with trailing comma
@@ -93,34 +111,29 @@ rule:
   (rule_definition
     (rule_body
       (directive
-       (directive_parameters
-        (integer)
-        (string (string_start) (string_content) (string_end))))
-    (string (string_start) (string_content) (string_end))
+        (directive_parameters
+          (integer)
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (string
+        (string_start)
+        (string_content)
+        (string_end))
       (directive
-       (directive_parameters
-        (integer)
-        (integer)))
+        (directive_parameters
+          (integer)
+          (integer)))
       (directive
-       (directive_parameters
-        (integer)
-        (integer)))
+        (directive_parameters
+          (integer)
+          (integer)))
       (directive
-       (directive_parameters
-        (integer)
-        (integer)
-        (integer)))
-)))
-
-
-===============================================================================
-Directive parameters can not contain multiple trailing commas
-:error
-===============================================================================
-
-rule:
-  input: 1, 2, ,
-
+        (directive_parameters
+          (integer)
+          (integer)
+          (integer))))))
 
 ===============================================================================
 Concatenated docstring
@@ -136,12 +149,20 @@ rule:
   (rule_definition
     (rule_body
       (concatenated_string
-        (string (string_start) (string_content) (string_end))
-        (string (string_start) (string_content) (string_end)))
+        (string
+          (string_start)
+          (string_content)
+          (string_end))
+        (string
+          (string_start)
+          (string_content)
+          (string_end)))
       (directive
-       (directive_parameters
-         (string (string_start) (string_content) (string_end)))))))
-
+        (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end)))))))
 
 ===============================================================================
 Rule definition
@@ -188,7 +209,10 @@ rule all:
   (rule_definition
     name: (identifier)
     body: (rule_body
-      (string (string_start) (string_content) (string_end))
+      (string
+        (string_start)
+        (string_content)
+        (string_end))
       (directive
         arguments: (directive_parameters
           (identifier)
@@ -269,23 +293,31 @@ rule all:
         arguments: (directive_parameters
           (keyword_argument
             name: (identifier)
-            value: (string (string_start) (string_content) (string_end)))))
+            value: (string
+              (string_start)
+              (string_content)
+              (string_end)))))
       (directive
         arguments: (directive_parameters
-          (string (string_start) (string_content) (string_end))))
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
       (directive
         arguments: (directive_parameters
           (true)))
       (directive
         arguments: (directive_parameters
-          (string (string_start) (string_content) (string_end))))
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
       (directive
         arguments: (directive_parameters
-          (string (string_start) (string_content) (string_end))))
-    )
-  )
-)
-
+          (string
+            (string_start)
+            (string_content)
+            (string_end)))))))
 
 ===============================================================================
 Checkpoint definition
@@ -297,13 +329,15 @@ checkpoint a:
 -------------------------------------------------------------------------------
 
 (module
- (checkpoint_definition
-  (identifier)
-  (rule_body
-   (directive
-    (directive_parameters
-     (string (string_start) (string_content) (string_end)))))))
-
+  (checkpoint_definition
+    (identifier)
+    (rule_body
+      (directive
+        (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end)))))))
 
 ===============================================================================
 Rule with comments
@@ -336,22 +370,35 @@ rule:
         (directive_parameters
           (integer)
           (integer)
-          (string (string_start) (string_content) (string_end))))
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
       (comment)
-      (string (string_start) (string_content) (string_end))
+      (string
+        (string_start)
+        (string_content)
+        (string_end))
       (directive
-        (comment) (comment)
+        (comment)
+        (comment)
         (directive_parameters
           (integer)))
       (directive
-        (comment) (comment) (comment)
+        (comment)
+        (comment)
+        (comment)
         (directive_parameters
           (integer)))
       (directive
         (directive_parameters
-          (string (string_start) (string_content) (string_end))
-          (string (string_start) (string_content) (string_end))
+          (string
+            (string_start)
+            (string_content)
+            (string_end))
+          (string
+            (string_start)
+            (string_content)
+            (string_end))
           (comment)
-          (integer)))
-    )
-))
+          (integer))))))

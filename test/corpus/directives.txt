@@ -87,9 +87,7 @@ envvars: "ABC", "DEF"
       (string
         (string_start)
         (string_content)
-        (string_end))))
-)
-
+        (string_end)))))
 
 ===============================================================================
 onstart, onsuccess, onerror
@@ -113,5 +111,4 @@ onerror:
       (pass_statement)))
   (directive
     (block
-      (pass_statement)))
-)
+      (pass_statement))))
